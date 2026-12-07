@@ -370,6 +370,9 @@ const STT = {
     this.base += list.length;
     S.interim = '';
     trimEmptyTail();
+    // МОЗГИ: отвечаем на сказанную фразу
+    const phrase = list.join(' ').trim();
+    if (phrase) askBrain(phrase);
   },
 
   // выключение микрофона — рвём распознаватель, аудиограф, поток
