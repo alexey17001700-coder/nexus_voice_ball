@@ -7,7 +7,7 @@
   --lime:#b6ff3d;
   --violet:#8b5cff;
   --bg:#03050a;
-  --glass:rgba(8,16,26,.55);
+  --glass:rgba(6,12,20,.88);   /* ОПТИМИЗАЦИЯ FPS: плотнее — вместо backdrop-filter */
 }
 
 *{margin:0;padding:0;box-sizing:border-box}
