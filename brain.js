@@ -111,6 +111,35 @@ window.Brain = (function () {
     return scriptedAnswer(t);
   }
 
+  // СТРИМИНГ: отдаём текст по мере генерации. onToken(fullText) зовётся на каждом куске.
+  // Буквы начинают лететь через ~1 сек (первый токен), а не через 10 (весь ответ).
+  async function askStream(text, onToken) {
+    const t = String(text || '').trim();
+    if (mode === 'llm' && ready && engine) {
+      try {
+        const chunks = await engine.chat.completions.create({
+          messages: [
+            { role: 'system', content: 'Ты Нексус — дружелюбная цифровая сущность, живущая в шаре из частиц. Отвечай по-русски, коротко и живо, 1–2 предложения. Обращайся к собеседнику «Босс».' },
+            { role: 'user', content: t }
+          ],
+          max_tokens: 55,
+          temperature: 0.75,
+          stream: true
+        });
+        let full = '';
+        for await (const ch of chunks) {
+          const d = (ch && ch.choices && ch.choices[0] && ch.choices[0].delta && ch.choices[0].delta.content) || '';
+          if (d) { full += d; if (onToken) onToken(full); }
+        }
+        if (full.trim()) return full.trim();
+      } catch (_) {}
+    }
+    // скриптовый режим — отдаём сразу целиком
+    const s = scriptedAnswer(t);
+    if (onToken) onToken(s);
+    return s;
+  }
+
   return {
     onState: onState,
     loadLLM: loadLLM,
