@@ -103,69 +103,165 @@ const Audio = {
   }
 };
 
-/* ==================== РАСПОЗНАВАНИЕ РЕЧИ ==================== */
-const Speech = {
-  rec: null,
+/* ==================== РАСПОЗНАВАНИЕ РЕЧИ (YANDEX SPEECHKIT) ==================== */
+const STT = {
+  ws: null,
   want: false,
+  key: '',
+  actx: null,
+  stream: null,
+  src: null,
+  node: null,
+  sink: null,
+  buf: [],
+  base: 0,          // абсолютный индекс первого слова текущей сессии
+  CHUNK: 1600,      // 1600 сэмплов @16 кГц = 100 мс на чанк
 
-  start() {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) {
-      showErr('Браузер не поддерживает распознавание речи.<br>Открой в Chrome или Edge.');
-      return;
-    }
-    const rec = new SR();
-    rec.lang = 'ru-RU';
-    rec.continuous = true;
-    rec.interimResults = true;
-    rec.maxAlternatives = 1;
-
-    rec.onresult = (e) => {
-      let finalText = '', interim = '';
-      for (let i = 0; i < e.results.length; i++) {
-        const r = e.results[i];
-        const txt = r[0].transcript;
-        if (r.isFinal) finalText += txt + ' ';
-        else interim += txt + ' ';
-      }
-      S.interim = interim.trim();
-
-      const fin = finalText.trim().split(/\s+/).filter(Boolean);
-      const ip  = interim.trim().split(/\s+/).filter(Boolean);
-
-      // уже прозвучавшие слова: финальные + промежуточные (кроме последнего — оно ещё меняется)
-      const list = fin.concat(ip.slice(0, Math.max(0, ip.length - 1)));
-      for (let i = 0; i < list.length; i++) setWordText(sessionBase + i, list[i]);
-
-      // текущее набираемое слово — последнее из промежуточных (буквы сыплются по мере речи)
-      if (ip.length) setWordText(sessionBase + list.length, ip[ip.length - 1]);
-
-      trimEmptyTail();
-    };
-
-    rec.onerror = (e) => {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-        showErr('Доступ к микрофону запрещён.<br>Разреши его в настройках браузера и обнови страницу.');
-        this.want = false;
-      }
-    };
-
-    rec.onend = () => {
-      // новая сессия распознавания — слова продолжаем с нового места
-      sessionBase = words.length + dropped;
-      if (this.want) { try { rec.start(); } catch (_) {} }
-    };
-
-    this.rec = rec;
-    this.want = true;
-    try { rec.start(); } catch (_) {}
+  getKey() {
+    try { return localStorage.getItem('yc_api_key') || ''; } catch (_) { return ''; }
+  },
+  setKey(k) {
+    try { localStorage.setItem('yc_api_key', k); } catch (_) {}
   },
 
-  // выключение микрофона
+  async start() {
+    const key = this.getKey();
+    if (!key) {
+      showErr('Требуется API-ключ Яндекса.<br>Нажми ⚙ и вставь ключ.');
+      openSettings();
+      return;
+    }
+    this.key = key;
+    this.want = true;
+
+    // 1. Микрофон → PCM 16 кГц моно. noiseSuppression ВЫКЛ — он съедает тихий голос
+    const AC = window.AudioContext || window.webkitAudioContext;
+    this.actx = new AC({ sampleRate: 16000 });
+    if (this.actx.state === 'suspended') await this.actx.resume();
+
+    this.stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true }
+    });
+    this.src = this.actx.createMediaStreamSource(this.stream);
+
+    // 2. Захват PCM в ОТДЕЛЬНОМ потоке (AudioWorklet) — главный поток не грузится, FPS цел
+    const code = "class PCMTap extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c){const s=new Float32Array(c.length);s.set(c);this.port.postMessage(s,[s.buffer]);}return true;}}registerProcessor('pcm-tap',PCMTap);";
+    const url = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
+    await this.actx.audioWorklet.addModule(url);
+    URL.revokeObjectURL(url);
+
+    this.node = new AudioWorkletNode(this.actx, 'pcm-tap');
+    this.node.port.onmessage = (e) => this.onPcm(e.data);
+    this.src.connect(this.node);
+    // узел обязан быть подключён к выходу, иначе Chrome может не тянуть граф
+    this.sink = this.actx.createGain();
+    this.sink.gain.value = 0;
+    this.node.connect(this.sink);
+    this.sink.connect(this.actx.destination);
+
+    // 3. WebSocket к Yandex SpeechKit Streaming
+    this.openWS();
+    S.interim = '';
+  },
+
+  openWS() {
+    const url = 'wss://stt.api.cloud.yandex.net/stt/v3/recognize_streaming?apikey=' + encodeURIComponent(this.key);
+    let ws;
+    try { ws = new WebSocket(url); } catch (err) {
+      showErr('Не удалось открыть WebSocket Яндекса.<br>' + (err && err.message ? err.message : ''));
+      return;
+    }
+    this.ws = ws;
+
+    ws.onopen = () => {
+      this.base = words.length + dropped;
+      ws.send(JSON.stringify({
+        sessionOptions: {
+          recognitionModel: {
+            audioFormat: { containerAudio: { containerAudioType: 'RAW' } },
+            textNormalization: { textNormalization: 'TEXT_NORMALIZATION_ENABLED' },
+            languageRestriction: { restrictionType: 'WHITELIST', languageCode: ['ru-RU'] }
+          },
+          audioProcessingType: 'REAL_TIME'
+        }
+      }));
+      elStatus.textContent = 'ОНЛАЙН';
+      elStatus.classList.remove('off');
+      elStatus.classList.add('on');
+    };
+
+    ws.onmessage = (ev) => this.onMsg(ev.data);
+
+    ws.onerror = () => {
+      showErr('Ошибка соединения с Яндексом.<br>Проверь API-ключ и интернет.');
+    };
+
+    ws.onclose = () => {
+      // сервер сам рвёт поток — переподключаемся, пока микрофон включён
+      if (this.want) setTimeout(() => { if (this.want) this.openWS(); }, 400);
+    };
+  },
+
+  // разбор ответа: поддерживаем partial / final / finalRefinement (v3) и result (v2)
+  onMsg(raw) {
+    let m;
+    try { m = JSON.parse(raw); } catch (_) { return; }
+
+    const alts = (m.partial && m.partial.alternatives)
+              || (m.final && m.final.alternatives)
+              || (m.finalRefinement && m.finalRefinement.normalizedText && m.finalRefinement.normalizedText.alternatives)
+              || (m.result && m.result.alternatives);
+    if (!alts || !alts.length) return;
+
+    const text = alts[0].text || '';
+    if (!text) return;
+
+    S.interim = text;
+    const list = text.trim().split(/\s+/).filter(Boolean);
+    for (let i = 0; i < list.length; i++) setWordText(this.base + i, list[i]);
+    trimEmptyTail();
+  },
+
+  // Float32 → Int16 PCM, нарезка на чанки по 100 мс
+  onPcm(f32) {
+    for (let i = 0; i < f32.length; i++) {
+      let v = f32[i];
+      if (v > 1) v = 1; else if (v < -1) v = -1;
+      this.buf.push(v < 0 ? v * 0x8000 : v * 0x7FFF);
+    }
+    while (this.buf.length >= this.CHUNK) {
+      this.sendChunk(this.buf.splice(0, this.CHUNK));
+    }
+  },
+
+  sendChunk(int16) {
+    if (!this.ws || this.ws.readyState !== 1) return;
+    const bytes = new Uint8Array(int16.length * 2);
+    for (let i = 0; i < int16.length; i++) {
+      const s = int16[i] | 0;
+      bytes[i * 2] = s & 0xff;
+      bytes[i * 2 + 1] = (s >> 8) & 0xff;
+    }
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    try { this.ws.send(JSON.stringify({ chunk: { data: btoa(bin) } })); } catch (_) {}
+  },
+
+  // выключение микрофона — рвём всё: WS, аудиограф, поток
   stop() {
     this.want = false;
-    if (this.rec) { try { this.rec.stop(); } catch (_) {} }
     S.interim = '';
+    if (this.ws) {
+      try { if (this.ws.readyState === 1) this.ws.send(JSON.stringify({ audioStreamEnd: true })); } catch (_) {}
+      try { this.ws.close(); } catch (_) {}
+      this.ws = null;
+    }
+    if (this.node) { try { this.node.port.onmessage = null; this.node.disconnect(); } catch (_) {} this.node = null; }
+    if (this.src)  { try { this.src.disconnect(); } catch (_) {} this.src = null; }
+    if (this.sink) { try { this.sink.disconnect(); } catch (_) {} this.sink = null; }
+    if (this.stream) { try { this.stream.getTracks().forEach((t) => t.stop()); } catch (_) {} this.stream = null; }
+    if (this.actx) { try { this.actx.close(); } catch (_) {} this.actx = null; }
+    this.buf.length = 0;
   }
 };
 
