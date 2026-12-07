@@ -248,12 +248,8 @@ function fontSize() {
 }
 
 function edgePoint() {
-  const m = 70;
-  const side = (Math.random() * 4) | 0;
-  if (side === 0) return { x: Math.random() * W, y: -m };
-  if (side === 1) return { x: W + m, y: Math.random() * H };
-  if (side === 2) return { x: Math.random() * W, y: H + m };
-  return { x: -m, y: Math.random() * H };
+  // буква рождается в случайной точке экрана — там, где живут нейроны
+  return { x: W * (0.06 + Math.random() * 0.88), y: H * (0.06 + Math.random() * 0.88) };
 }
 
 function spawnLetter(ch) {
