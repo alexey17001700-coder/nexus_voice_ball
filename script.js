@@ -1191,6 +1191,9 @@ function aiStreamPush(fullText) {
   }
 }
 
+function sttPause() { if (STT_ENGINE === 'phone') PhoneSTT.pause(); else STT.pause(); }
+function sttResume() { if (STT_ENGINE === 'phone') PhoneSTT.resume(); else STT.resume(); }
+
 async function askBrain(phrase) {
   if (brainBusy) return;
   if (!window.Brain) return;
