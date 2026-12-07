@@ -256,7 +256,7 @@ function spawnLetter(ch) {
   const e = edgePoint();
   const dx = W * 0.5 - e.x, dy = H * 0.5 - e.y;
   const d = Math.sqrt(dx * dx + dy * dy) || 1;
-  const sp = 240 + Math.random() * 300;
+  const sp = 110 + Math.random() * 170;
   return {
     ch,
     x: e.x, y: e.y,
