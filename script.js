@@ -377,6 +377,7 @@ const STT = {
     if (this.proc) { try { this.proc.onaudioprocess = null; this.proc.disconnect(); } catch (_) {} this.proc = null; }
     if (this.src) { try { this.src.disconnect(); } catch (_) {} this.src = null; }
     if (this.sink) { try { this.sink.disconnect(); } catch (_) {} this.sink = null; }
+    if (this.gain) { try { this.gain.disconnect(); } catch (_) {} this.gain = null; }
     // поток гасим ТОЛЬКО если он наш — чужой (поток анализатора) ещё нужен шару
     if (this.stream && this.ownStream) { try { this.stream.getTracks().forEach((t) => t.stop()); } catch (_) {} }
     this.stream = null;
