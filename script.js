@@ -1183,7 +1183,10 @@ function aiStreamStart() {
 
 // fullText — ВЕСЬ накопленный текст. Слова обновляются на месте (setWordText идемпотентна).
 function aiStreamPush(fullText) {
-  const parts = String(fullText || '').split(/\s+/).filter(Boolean);
+  const raw = String(fullText || '').trim();
+  // JSON-команда управления окнами — не сыпем её в частицы шара
+  if (raw.charAt(0) === '{' || raw.charAt(0) === '[' || raw.slice(0, 3) === '```') return;
+  const parts = raw.split(/\s+/).filter(Boolean);
   for (let i = 0; i < parts.length; i++) {
     setWordText(aiStreamBase + i, parts[i], 'ai');
     const g = ensureWord(aiStreamBase + i, 'ai');
