@@ -259,13 +259,14 @@ const STT = {
     return null;
   },
 
-  // скачивание с прогрессом: fetch + reader + Content-Length
+  // скачивание с прогрессом: fetch + reader + Content-Length.
+  // ВАЖНО: буфер НЕ собираем — файл всё равно скачает воркер Vosk.
+  // Читаем чанки только ради процентов (иначе лишние ~39 МБ в куче телефона).
   async fetchWithProgress(url) {
     const res = await fetch(url, { cache: 'force-cache' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const total = parseInt(res.headers.get('Content-Length') || '0', 10);
     const reader = res.body.getReader();
-    const chunks = [];
     let got = 0;
     const t0 = Date.now();
     let slow = false;
@@ -273,7 +274,6 @@ const STT = {
       if (this.abort) { try { reader.cancel(); } catch (_) {} return null; }
       const { done, value } = await reader.read();
       if (done) break;
-      chunks.push(value);
       got += value.length;
       setLoadPct(total > 0 ? Math.floor(got / total * 100) : Math.min(95, Math.floor(got / 45000000 * 100)));
       if (!slow && Date.now() - t0 > 60000) {
@@ -281,10 +281,7 @@ const STT = {
         setLoadText('ЗАГРУЗКА ИДЁТ ДОЛГО. ПОЖАЛУЙСТА, ПОДОЖДИТЕ...');
       }
     }
-    const out = new Uint8Array(got);
-    let off = 0;
-    for (const c of chunks) { out.set(c, off); off += c.length; }
-    return out.buffer;
+    return got;
   },
 
   async start() {
