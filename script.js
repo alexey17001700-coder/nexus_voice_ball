@@ -182,14 +182,20 @@ function initParticles() {
     const r = R * Math.sqrt(Math.random());
     const hx = cx + Math.cos(a) * r;
     const hy = cy + Math.sin(a) * r;
+    // ОПТИМИЗАЦИЯ: cos/sin фазы и индекс цвета считаем ОДИН раз при рождении
+    const ph = Math.random() * Math.PI * 2;
+    const ci = (Math.random() * PALETTE.length) | 0;
     P.push({
       x: hx,
       y: hy,
       hx, hy,
       vx: (Math.random() - 0.5) * 40,
       vy: (Math.random() - 0.5) * 40,
-      c: PALETTE[(Math.random() * PALETTE.length) | 0],
-      ph: Math.random() * Math.PI * 2
+      c: PALETTE[ci],
+      ci,
+      ph,
+      cph: Math.cos(ph),
+      sph: Math.sin(ph)
     });
   }
 }
