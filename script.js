@@ -173,9 +173,14 @@ const PALETTE = ['#7df9ff', '#00e5ff', '#ff2bd6', '#b6ff3d', '#8b5cff', '#ffffff
 function initParticles() {
   PCOUNT = W < 700 ? 360 : (W < 1200 ? 520 : 660);
   P.length = 0;
+  const cx = W * 0.5, cy = H * 0.5;
+  const R = Math.min(W, H) * 0.36;   // радиус шара
   for (let i = 0; i < PCOUNT; i++) {
-    const hx = Math.random() * W;
-    const hy = Math.random() * H;
+    // равномерное распределение по диску → частицы образуют ФОРМУ ШАРА
+    const a = Math.random() * Math.PI * 2;
+    const r = R * Math.sqrt(Math.random());
+    const hx = cx + Math.cos(a) * r;
+    const hy = cy + Math.sin(a) * r;
     P.push({
       x: hx,
       y: hy,
