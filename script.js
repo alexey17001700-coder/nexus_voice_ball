@@ -173,19 +173,29 @@ const STT = {
 
     let lastErr = '';
     for (const u of this.MODEL_URLS) {
+      let timer = null;
       try {
         // 1. Качаем файл отдельным fetch — только ради прогресс-бара (кладём в кэш браузера)
+        log('0. Скачиваю файл модели: ' + u);
         await this.fetchWithProgress(u);
         if (this.abort) { this.loading = false; showLoad(false); return null; }
+        log('Файл скачан, начинаю распаковку...');
         // 2. createModel принимает ТОЛЬКО строку-URL — файл уже в кэше, скачается мгновенно
         setLoadText('РАСПАКОВКА МОДЕЛИ...');
         setLoadPct(100);
+        log('1. Начинаю распаковку...');
+        let seconds = 0;
+        timer = setInterval(() => { seconds++; log('...идет распаковка (сек: ' + seconds + ')'); }, 1000);
         const m = await Vosk.createModel(u);
+        clearInterval(timer);
+        log('2. УСПЕХ: модель загружена за ' + seconds + ' сек.');
         this.model = m;
         this.loading = false;
         showLoad(false);
         return m;
       } catch (e) {
+        clearInterval(timer);
+        log('ОШИБКА: ' + ((e && e.message) ? e.message : String(e)));
         lastErr = (e && e.message) ? e.message : String(e);
       }
     }
