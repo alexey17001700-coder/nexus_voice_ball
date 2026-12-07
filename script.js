@@ -122,7 +122,7 @@ if (elLoadCancel) {
 let W = 0, H = 0, DPR = 1;
 
 function resize() {
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  DPR = Math.min(window.devicePixelRatio || 1, 1.5);   // ОПТИМИЗАЦИЯ FPS: 2x → 1.5x (на телефоне в 1.8 раза меньше пикселей)
   W = window.innerWidth;
   H = window.innerHeight;
   canvas.width  = Math.floor(W * DPR);
