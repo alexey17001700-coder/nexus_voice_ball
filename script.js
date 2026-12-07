@@ -24,6 +24,10 @@ const elVer    = document.getElementById('hud-ver');
 const VERSION = '1.7';
 if (elVer) elVer.textContent = 'v' + VERSION;
 const elBar    = document.getElementById('hud-bar');
+const elCfg    = document.getElementById('cfg');
+const elModal  = document.getElementById('modal');
+const elKey    = document.getElementById('cfg-key');
+const elNeed   = document.getElementById('needkey');
 
 /* ==================== РАЗМЕРЫ ==================== */
 let W = 0, H = 0, DPR = 1;
