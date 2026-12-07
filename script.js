@@ -253,10 +253,10 @@ const STT = {
         showLoad(false);
         return m;
       } catch (e) {
-        clearInterval(timer);
         stopMemWatch();
-        addLog('ОШИБКА: ' + ((e && e.message) ? e.message : String(e)), '', 'error');
-        lastErr = (e && e.message) ? e.message : String(e);
+        const msg = (e && e.message) ? e.message : String(e);
+        addLog('ОШИБКА: ' + msg, '', 'error');
+        lastErr = msg;
       }
     }
     this.loading = false;
