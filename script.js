@@ -818,7 +818,7 @@ function updateLetters(dt) {
     const w = words[i];
     if (w.settled) continue;
     let ok = true;
-    for (const l of w.letters) { if (!l.settled) { ok = false; break; } }
+    for (const l of w.letters) { if (l.gone) continue; if (!l.settled) { ok = false; break; } }
     if (ok) {
       w.settled = true;
       S.flash = Math.min(1, S.flash + 0.45);
