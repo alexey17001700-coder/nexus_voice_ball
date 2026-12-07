@@ -316,7 +316,7 @@ body{
   padding:9px 16px; border-radius:10px; cursor:pointer;
   font:600 11px/1 ui-monospace,Menlo,Consolas,monospace;
   letter-spacing:.16em; color:#b6ff3d;
-  background:rgba(10,20,14,.55); backdrop-filter:blur(10px);
+  background:rgba(10,20,14,.85);
   border:1px solid rgba(182,255,61,.45);
   box-shadow:0 0 18px rgba(182,255,61,.22);
   transition:.2s;
