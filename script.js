@@ -67,7 +67,7 @@ const Audio = {
     if (this.ctx.state === 'suspended') await this.ctx.resume();
 
     const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true }
     });
 
     const src = this.ctx.createMediaStreamSource(stream);
