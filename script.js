@@ -146,7 +146,7 @@ const S = {
 
 /* ==================== АУДИО ==================== */
 const Audio = {
-  ctx: null, analyser: null, time: null, freq: null, ready: false,
+  ctx: null, analyser: null, time: null, freq: null, ready: false, stream: null,
 
   async start() {
     if (this.ready) return;
