@@ -211,9 +211,11 @@ function updateParticles(dt) {
     p.vx += -ny * 30 * dt;
     p.vy +=  nx * 30 * dt;
 
-    // слабое притяжение к центру — облако не разлетается навсегда
-    p.vx -= nx * 11 * dt;
-    p.vy -= ny * 11 * dt;
+    // притяжение к центру: обычное + усиленное, если частица ушла слишком далеко
+    const maxR = Math.min(W, H) * 0.42;
+    const pull = d > maxR ? 95 : 26;
+    p.vx -= nx * pull * dt;
+    p.vy -= ny * pull * dt;
 
     p.vx *= damp;
     p.vy *= damp;
@@ -221,9 +223,11 @@ function updateParticles(dt) {
     p.x += p.vx * dt;
     p.y += p.vy * dt;
 
-    // заворачивание за края
-    if (p.x < -50) p.x = W + 50; else if (p.x > W + 50) p.x = -50;
-    if (p.y < -50) p.y = H + 50; else if (p.y > H + 50) p.y = -50;
+    // ОТСКОК ОТ СТЕН — частицы не улетают за границы экрана
+    if (p.x < 0)      { p.x = 0; p.vx =  Math.abs(p.vx) * 0.75; }
+    else if (p.x > W) { p.x = W; p.vx = -Math.abs(p.vx) * 0.75; }
+    if (p.y < 0)      { p.y = 0; p.vy =  Math.abs(p.vy) * 0.75; }
+    else if (p.y > H) { p.y = H; p.vy = -Math.abs(p.vy) * 0.75; }
   }
 }
 
