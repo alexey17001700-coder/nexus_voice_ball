@@ -900,7 +900,7 @@ function setMicUI(on) {
 elStart.addEventListener('click', async () => {
   // повторное нажатие — выключаем микрофон
   if (S.listening) {
-    Speech.stop();
+    STT.stop();
     setMicUI(false);
     S.flash = Math.min(1, S.flash + 0.45);
     return;
