@@ -298,7 +298,9 @@ function spawnLetter(ch) {
     rot: (Math.random() - 0.5) * 1.1,
     vr: (Math.random() - 0.5) * 2.2,
     alpha: 0,
-    settled: false
+    settled: false,
+    life: 2 + Math.random() * 2,   // буква живёт 2–4 сек, потом тает
+    dying: false
   };
 }
 
