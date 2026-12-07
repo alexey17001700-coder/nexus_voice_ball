@@ -113,15 +113,36 @@ const Speech = {
     rec.interimResults = true;
     rec.maxAlternatives = 1;
 
+    // сколько слов уже выпущено из промежуточного текста (защита от дублей)
+    let addedFromInterim = 0;
+
     rec.onresult = (e) => {
       let interim = '';
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const r = e.results[i];
         const txt = r[0].transcript;
-        if (r.isFinal) addWords(txt);
-        else interim += txt;
+        if (r.isFinal) {
+          // финальный результат — выпускаем только те слова, которых ещё не было
+          const fin = txt.trim().split(/\s+/).filter(Boolean);
+          const fresh = fin.slice(addedFromInterim);
+          if (fresh.length) addWords(fresh.join(' '));
+          addedFromInterim = 0;
+        } else {
+          interim += txt;
+        }
       }
       S.interim = interim.trim();
+
+      // СТРАХОВКА: часть браузеров (особенно мобильный Chrome) не отдаёт isFinal —
+      // тогда берём уже "устоявшиеся" слова прямо из промежуточного текста
+      const parts = interim.trim().split(/\s+/).filter(Boolean);
+      if (parts.length > 1) {
+        const done = parts.slice(0, -1);   // последнее слово ещё может измениться
+        if (done.length > addedFromInterim) {
+          addWords(done.slice(addedFromInterim).join(' '));
+          addedFromInterim = done.length;
+        }
+      }
     };
 
     rec.onerror = (e) => {
