@@ -689,20 +689,44 @@ function layout() {
     });
   }
 
-  // ответы шара — каждое слово в своём случайном месте экрана
+  // ответы шара — фраза целиком в случайном месте, слова идут ПО ПОРЯДКУ
+  const aiGroups = new Map();
   for (const g of words) {
     if (g.kind !== 'ai' || !g.letters.length) continue;
-    if (g.ax === undefined) {
-      g.ax = W * (0.16 + Math.random() * 0.68);
-      g.ay = H * (0.16 + Math.random() * 0.68);
+    const key = g.phrase || 0;
+    if (!aiGroups.has(key)) aiGroups.set(key, []);
+    aiGroups.get(key).push(g);
+  }
+  for (const k of aiAnchor.keys()) if (!aiGroups.has(k)) aiAnchor.delete(k);
+
+  for (const [key, arr] of aiGroups) {
+    const spaceW = F * 0.62;
+    const maxW = Math.min(W * 0.8, 900);
+
+    // 1) считаем смещения букв относительно начала фразы (с переносом строк)
+    const offs = [];
+    let x = 0, y = 0, spanW = 0;
+    for (const g of arr) {
+      const wid = g.letters.length * adv;
+      if (x > 0 && x + spaceW + wid > maxW) { x = 0; y += lineH; }
+      if (x > 0) x += spaceW;
+      for (const l of g.letters) {
+        offs.push({ l, dx: x + adv / 2, dy: y });
+        x += adv;
+      }
+      if (x > spanW) spanW = x;
     }
-    const wid = g.letters.length * adv;
-    let x = Math.max(10, Math.min(W - wid - 10, g.ax - wid / 2));
-    for (const l of g.letters) {
-      l.tx = x + adv / 2;
-      l.ty = g.ay;
-      x += adv;
+
+    // 2) якорь фразы — случайная точка, считается ОДИН раз (фраза не прыгает)
+    if (!aiAnchor.has(key)) {
+      const ax = 12 + Math.random() * Math.max(1, W - spanW - 24);
+      const ay = H * (0.18 + Math.random() * 0.64);
+      aiAnchor.set(key, { x: ax, y: ay });
     }
+    const a = aiAnchor.get(key);
+
+    // 3) ставим буквы: порядок слов сохранён, место — случайное
+    for (const o of offs) { o.l.tx = a.x + o.dx; o.l.ty = a.y + o.dy; }
   }
 }
 
