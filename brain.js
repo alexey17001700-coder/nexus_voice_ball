@@ -59,9 +59,21 @@ window.Brain = (function () {
       for (const id of MODELS) {
         try {
           emit('progress:загрузка ' + id);
-          engine = await webllm.CreateMLCEngine(id, {
-            initProgressCallback: (p) => emit('progress:' + (p && p.text ? p.text : ''))
-          });
+          // ГЛАВНОЕ: модель в ОТДЕЛЬНОМ потоке (Web Worker).
+          // Иначе генерация блокирует главный поток → тормоза в момент «ДУМАЮ».
+          let eng = null;
+          try {
+            const w = new Worker('worker.js', { type: 'module' });
+            eng = await webllm.CreateWebWorkerMLCEngine(w, id, {
+              initProgressCallback: (p) => emit('progress:' + (p && p.text ? p.text : ''))
+            });
+          } catch (we) {
+            // запасной путь: главный поток (может тормозить, но работает)
+            eng = await webllm.CreateMLCEngine(id, {
+              initProgressCallback: (p) => emit('progress:' + (p && p.text ? p.text : ''))
+            });
+          }
+          engine = eng;
           ready = true;
           mode = 'llm';
           emit('ready:' + id);
