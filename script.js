@@ -1,6 +1,6 @@
 /* ============================================================
    NEXUS VOICE // ЦИФРОВАЯ СУЩНОСТЬ, СЛУШАЮЩАЯ ГОЛОС
-   Чистый код: Canvas 2D + Web Audio API + Web Speech API
+   Чистый код: Canvas 2D + Web Audio API + Yandex SpeechKit (WebSocket STT)
    Без библиотек. Только requestAnimationFrame + Delta Time.
    ============================================================ */
 (() => {
