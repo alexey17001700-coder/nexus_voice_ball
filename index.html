@@ -4,15 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#03050a">
-<title>NEXUS VOICE v4.6 // РАСПОЗНАВАНИЕ ТЕЛЕФОНА</title>
+<title>NEXUS VOICE v4.7 // КНОПКИ РАЗНЕСЕНЫ</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<link rel="stylesheet" href="style.css?v=36">
+<link rel="stylesheet" href="style.css?v=37">
 <style>
-.answer{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);max-width:88vw;padding:10px 16px;border:1px solid rgba(0,229,255,.22);border-radius:14px;background:rgba(3,5,10,.30);color:#d8fbff;font:600 15px/1.4 ui-monospace,monospace;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none;z-index:20;box-shadow:0 0 18px rgba(0,229,255,.10)}
-.answer.show{opacity:.35}
-.answer.think{color:#ffd166;border-color:rgba(255,209,102,.28)}
+.answer{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);max-width:88vw;color:#d8fbff;font:600 15px/1.4 ui-monospace,monospace;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none;z-index:20;text-shadow:0 0 12px rgba(0,229,255,.5)}
+.answer.show{opacity:.38}
+.answer.think{color:#ffd166;text-shadow:0 0 12px rgba(255,209,102,.5)}
 .val.on{color:#b6ff3d}
 </style>
 </head>
@@ -50,10 +50,13 @@
   <span class="start-txt">АКТИВИРОВАТЬ СЛУХ</span>
 </button>
 
-<button id="test" class="test">ТЕСТ</button>
-<button id="ns" class="test">ШУМОДАВ: ВЫКЛ</button>
-<button id="rec" class="test">РАСП: ТЕЛЕФОН</button>
-<button id="ai" class="test">ИИ: ВЫКЛ</button>
+<!-- ===== КНОПКИ СВЕРХУ СПРАВА (в столбик, не перекрывают друг друга) ===== -->
+<div class="topbtns">
+  <button id="test" class="test">ТЕСТ</button>
+  <button id="ns" class="test">ШУМОДАВ: ВЫКЛ</button>
+  <button id="rec" class="test">РАСП: ТЕЛЕФОН</button>
+  <button id="ai" class="test">ИИ: ВЫКЛ</button>
+</div>
 <!-- настройки и API-ключ удалены: распознавание локальное (Vosk), ключи не нужны -->
 
 <div id="hint" class="hint">Разреши микрофон и говори — слова слетятся в центр</div>
@@ -77,7 +80,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js"></script>
-<script src="brain.js?v=5"></script>
-<script src="script.js?v=36"></script>
+<script src="brain.js?v=6"></script>
+<script src="script.js?v=37"></script>
 </body>
 </html>
