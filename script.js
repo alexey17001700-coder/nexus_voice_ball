@@ -720,70 +720,31 @@ function layout() {
   const adv = F * 0.84;
   const lineH = F * 1.34;
 
-  // слова Босса — ровными строками в НИЖНЕЙ зоне (ответы шара — в верхней)
+  // ЕДИНАЯ ЗОНА ПЕЧАТИ — строго по центру, чуть ниже шара.
+  // И слова Босса, и ответы шара идут ОДНИМ блоком, чтобы ничего не улетало за экран.
   if (lines.length) {
     const totalH = lines.length * lineH;
-    const bottom = H * 0.80;                            // нижняя граница блока
-    let startY = bottom - totalH + lineH / 2;           // первая строка
-    startY = Math.max(H * 0.50, startY);                // не выше середины
+    const topLimit = H * 0.50;          // не выше середины экрана
+    const bottomLimit = H - 100;        // не ниже 100 px от низа
+    let startY = H * 0.5 + 50;          // базовая линия — чуть ниже шара
+    if (startY + totalH > bottomLimit) startY = bottomLimit - totalH;   // блок не влезает вниз — поднимаем
+    startY = Math.max(topLimit, startY);                                // но не выше середины
+
     lines.forEach((ln, li) => {
-      let x = W * 0.5 - ln.width / 2;
+      let x = W * 0.5 - ln.width / 2;   // ГОРИЗОНТАЛЬ — строго по центру
       const y = startY + li * lineH;
       ln.items.forEach((tk, ti) => {
         if (ti > 0) x += tk.space;
+        const startX = x;
         for (const l of tk.w.letters) {
           l.tx = x + adv / 2;
           l.ty = y;
           x += adv;
         }
+        // место под ещё не рождённые буквы — слово не «растёт» вправо
+        x = startX + tk.w.target.length * adv;
       });
     });
-  }
-
-  // ответы шара — фраза целиком в случайном месте, слова идут ПО ПОРЯДКУ
-  const aiGroups = new Map();
-  for (const g of words) {
-    if (g.kind !== 'ai' || !g.letters.length) continue;
-    const key = g.phrase || 0;
-    if (!aiGroups.has(key)) aiGroups.set(key, []);
-    aiGroups.get(key).push(g);
-  }
-  for (const k of aiAnchor.keys()) if (!aiGroups.has(k)) aiAnchor.delete(k);
-
-  for (const [key, arr] of aiGroups) {
-    const spaceW = F * 0.62;
-    const maxW = Math.min(W * 0.8, 900);
-
-    // 1) считаем смещения букв относительно начала фразы (с переносом строк)
-    const offs = [];
-    let x = 0, y = 0, spanW = 0;
-    for (const g of arr) {
-      // ФИНАЛЬНАЯ ширина слова (по target), а не по текущим буквам —
-      // иначе якорь фиксируется на неполной фразе и блок уезжает за экран
-      const wid = g.target.length * adv;
-      if (x > 0 && x + spaceW + wid > maxW) { x = 0; y += lineH; }
-      if (x > 0) x += spaceW;
-      for (const l of g.letters) {
-        offs.push({ l, dx: x + adv / 2, dy: y });
-        x += adv;
-      }
-      x += (g.target.length - g.letters.length) * adv;   // место под будущие буквы
-      if (x > spanW) spanW = x;
-    }
-
-    // 2) якорь фразы — в ЦЕНТРАЛЬНОЙ зоне, всегда целиком на экране
-    if (!aiAnchor.has(key)) {
-      const blockH = y + lineH;                        // высота блока фразы
-      const zx = W * (0.20 + Math.random() * 0.60);    // центр по X
-      const zy = H * (0.14 + Math.random() * 0.18);    // ВЕРХНЯЯ зона (ответы — сверху)
-      const ax = Math.max(12, Math.min(W - spanW - 12, zx - spanW / 2));
-      const ay = Math.max(12, Math.min(H - blockH - 12, zy - blockH / 2));
-      aiAnchor.set(key, { x: ax, y: ay });
-    }
-    const a = aiAnchor.get(key);
-
-    // 3) ставим буквы: порядок слов сохранён, место — случайное
-    for (const o of offs) { o.l.tx = a.x + o.dx; o.l.ty = a.y + o.dy; }
   }
 }
 
