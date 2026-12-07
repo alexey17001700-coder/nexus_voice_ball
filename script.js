@@ -33,6 +33,7 @@ function resize() {
   canvas.style.height = H + 'px';
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   layout();
+  if (P.length) initParticles();   // пересчёт формы шара под новый размер экрана
 }
 window.addEventListener('resize', resize);
 
