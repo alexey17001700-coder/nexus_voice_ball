@@ -1357,6 +1357,7 @@ if (elAi) {
 /* ==================== СТАРТ ==================== */
 resize();
 initParticles();
+if (window.NexusWindows) window.NexusWindows.init();
 requestAnimationFrame(frame);
 
 })();
