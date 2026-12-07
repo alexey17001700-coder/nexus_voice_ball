@@ -60,6 +60,57 @@ function log(msg) {
   elDebugLog.appendChild(line);
   elDebugLog.scrollTop = elDebugLog.scrollHeight;
 }
+
+// addLog(msg, extra, kind) — обёртка над log(); kind='error' красит строку в красный
+function addLog(msg, extra, kind) {
+  log(msg + (extra ? ' ' + extra : ''));
+  if (kind === 'error' && elDebugLog) {
+    const last = elDebugLog.lastElementChild;
+    if (last) { last.style.color = '#ff3355'; last.style.fontWeight = '700'; }
+  }
+}
+
+/* ==================== ТЕЛЕМЕТРИЯ (РЕАЛЬНАЯ ПАМЯТЬ) ==================== */
+// performance.memory есть только в Chrome/Edge. Если нет — показываем "н/д".
+let memTimer = null;
+let memLast  = 0;
+let memStuck = 0;
+
+function memNow() {
+  return (performance.memory && performance.memory.usedJSHeapSize)
+    ? Math.round(performance.memory.usedJSHeapSize / 1024 / 1024) : -1;
+}
+
+// следим за памятью каждую секунду: растёт — распаковка идёт, встала 5 сек — зависла
+function startMemWatch() {
+  stopMemWatch();
+  memLast  = memNow();
+  memStuck = 0;
+  if (elTelStatus) elTelStatus.textContent = 'РАСПАКОВКА';
+  memTimer = setInterval(() => {
+    const mb = memNow();
+    if (elTelRam) elTelRam.textContent = (mb >= 0 ? mb + ' МБ' : 'н/д');
+    if (mb < 0) return;                       // браузер не отдаёт память — не гадаем
+    if (mb > memLast) {
+      memStuck = 0;
+      memLast  = mb;
+      log('Идет распаковка... (выделено ' + mb + ' МБ)');
+    } else {
+      memStuck++;
+      if (memStuck >= 5) {
+        if (elTelStatus) elTelStatus.textContent = 'ЗАВИСЛА';
+        addLog('ОШИБКА: Распаковка остановилась. Не хватает ОЗУ или архив поврежден', '', 'error');
+        stopMemWatch();
+      }
+    }
+  }, 1000);
+}
+
+function stopMemWatch() {
+  if (memTimer) { clearInterval(memTimer); memTimer = null; }
+  if (elTelStatus) elTelStatus.textContent = '—';
+}
+
 if (elLoadCancel) {
   elLoadCancel.addEventListener('click', () => {
     STT.abort = true;
