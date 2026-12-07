@@ -1225,6 +1225,16 @@ async function askBrain(phrase) {
       if (elAnswer) elAnswer.classList.remove('show');
       aiStreamPush(reply);
     }
+    // HOLOGRAPHIC UI: если ИИ вернул JSON-команду — управляем окнами
+    const cmd = window.NexusWindows ? window.NexusWindows.parse(reply) : null;
+    if (cmd) {
+      const label = window.NexusWindows.run(cmd);
+      if (label) showAnswer(label, false);
+      S.flash = Math.min(1, S.flash + 0.35);
+      try { sttResume(); } catch (_) {}
+      brainBusy = false;
+      return;
+    }
     S.flash = Math.min(1, S.flash + 0.35);
   } catch (e) {
     showAnswer('Не смог ответить.', false);
