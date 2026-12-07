@@ -263,8 +263,8 @@ function spawnLetter(ch) {
     vx: (dx / d) * sp,
     vy: (dy / d) * sp,
     tx: W * 0.5, ty: H * 0.5,
-    rot: (Math.random() - 0.5) * 2.4,
-    vr: (Math.random() - 0.5) * 4,
+    rot: (Math.random() - 0.5) * 1.1,
+    vr: (Math.random() - 0.5) * 2.2,
     alpha: 0,
     settled: false
   };
