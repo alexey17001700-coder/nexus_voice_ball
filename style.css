@@ -147,6 +147,86 @@ body{
   transition:width .07s linear;
 }
 
+/* ===== КНОПКА НАСТРОЕК ===== */
+.cfg{
+  position:fixed;top:14px;right:14px;z-index:6;
+  width:42px;height:42px;padding:0;
+  font-size:19px;line-height:1;
+  color:var(--cyan);
+  background:var(--glass);
+  border:1px solid rgba(0,229,255,.30);
+  border-radius:3px;
+  backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
+  cursor:pointer;
+  transition:transform .18s ease, box-shadow .18s ease, color .18s ease;
+}
+.cfg:hover{color:#fff;transform:rotate(45deg);box-shadow:0 0 22px rgba(0,229,255,.5)}
+
+/* ===== ОКНО НАСТРОЕК ===== */
+.modal{
+  position:fixed;inset:0;z-index:20;
+  display:flex;align-items:center;justify-content:center;
+  padding:18px;
+  background:rgba(3,5,10,.82);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  opacity:0;pointer-events:none;
+  transition:opacity .25s ease;
+}
+.modal.show{opacity:1;pointer-events:auto}
+.modal-box{
+  width:100%;max-width:420px;
+  padding:20px 18px 16px;
+  background:var(--glass);
+  border:1px solid rgba(0,229,255,.35);
+  border-radius:4px;
+  box-shadow:0 0 40px rgba(0,229,255,.20), 0 20px 60px rgba(0,0,0,.7);
+  transform:translateY(14px) scale(.97);
+  transition:transform .25s cubic-bezier(.2,.9,.2,1);
+}
+.modal.show .modal-box{transform:none}
+.modal-title{
+  font-size:13px;font-weight:700;letter-spacing:.16em;color:#fff;
+  margin-bottom:14px;
+  text-shadow:0 0 12px rgba(0,229,255,.85);
+}
+.modal-lbl{font-size:10px;letter-spacing:.14em;color:rgba(223,248,255,.45);margin-bottom:7px}
+.modal-inp{
+  width:100%;box-sizing:border-box;
+  padding:11px 12px;
+  font-family:inherit;font-size:13px;letter-spacing:.06em;
+  color:#fff;background:rgba(0,229,255,.06);
+  border:1px solid rgba(0,229,255,.28);border-radius:3px;
+  outline:none;
+}
+.modal-inp:focus{border-color:var(--cyan);box-shadow:0 0 16px rgba(0,229,255,.35)}
+.modal-note{font-size:9.5px;line-height:1.5;color:rgba(223,248,255,.38);margin:10px 0 14px}
+.modal-btns{display:flex;gap:9px}
+.mbtn{
+  flex:1;padding:11px 8px;
+  font-family:inherit;font-size:11px;font-weight:700;letter-spacing:.12em;
+  color:var(--cyan);background:transparent;
+  border:1px solid rgba(0,229,255,.35);border-radius:3px;
+  cursor:pointer;transition:all .18s ease;
+}
+.mbtn:hover{background:rgba(0,229,255,.12);box-shadow:0 0 18px rgba(0,229,255,.3)}
+.mbtn.ok{color:#03050a;background:var(--cyan);border-color:var(--cyan)}
+.mbtn.ok:hover{background:#fff;border-color:#fff}
+
+/* ===== ПЛАШКА «НУЖЕН КЛЮЧ» ===== */
+.needkey{
+  position:fixed;top:66px;left:50%;transform:translateX(-50%) translateY(-8px);
+  z-index:6;
+  max-width:92vw;text-align:center;
+  padding:8px 14px;
+  font-size:10px;letter-spacing:.10em;line-height:1.4;
+  color:#ffd0d0;background:rgba(255,60,60,.14);
+  border:1px solid rgba(255,92,92,.45);border-radius:3px;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  opacity:0;pointer-events:none;
+  transition:opacity .3s ease, transform .3s ease;
+}
+.needkey.show{opacity:1;transform:translateX(-50%)}
+
 /* ===== ОЖИДАНИЕ ===== */
 .idle{
   position:fixed;
