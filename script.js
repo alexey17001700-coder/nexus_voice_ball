@@ -32,7 +32,7 @@ const elBrain     = document.getElementById('hud-brain');
 const elAi        = document.getElementById('ai');
 
 // ВЕРСИЯ СБОРКИ — поднимай при каждой правке, чтобы видеть обновление
-const VERSION = '3.2';
+const VERSION = '3.3';
 let NOISE_SUPPRESS = false;   // переключатель шумодава (кнопка ШУМОДАВ)
 if (elVer) elVer.textContent = 'v' + VERSION;
 const elBar    = document.getElementById('hud-bar');
