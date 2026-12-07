@@ -144,6 +144,7 @@ window.Brain = (function () {
     onState: onState,
     loadLLM: loadLLM,
     ask: ask,
+    askStream: askStream,
     get mode() { return mode; },
     get ready() { return ready; },
     get loading() { return loading; }
