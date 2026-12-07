@@ -882,7 +882,7 @@ function drawLetters() {
     ctx.restore();
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = l.alpha;
-    ctx.fillStyle = l.settled ? '#eafcff' : '#9df4ff';
+    ctx.fillStyle = ai ? (l.settled ? '#fff3d0' : '#ffd27a') : (l.settled ? '#eafcff' : '#9df4ff');
     ctx.fillText(l.ch, 0, 0);
     ctx.restore();
   }
