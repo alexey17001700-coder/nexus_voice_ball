@@ -29,7 +29,7 @@ const elTelRam    = document.getElementById('tel-ram');
 const elTelStatus = document.getElementById('tel-status');
 
 // ВЕРСИЯ СБОРКИ — поднимай при каждой правке, чтобы видеть обновление
-const VERSION = '2.6';
+const VERSION = '2.7';
 let NOISE_SUPPRESS = false;   // переключатель шумодава (кнопка ШУМОДАВ)
 if (elVer) elVer.textContent = 'v' + VERSION;
 const elBar    = document.getElementById('hud-bar');
