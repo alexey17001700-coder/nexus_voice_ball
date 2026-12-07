@@ -191,104 +191,36 @@ const STT = {
     elStatus.classList.add('on');
   },
 
-  openWS() {
-    const url = 'wss://stt.api.cloud.yandex.net/stt/v3/recognize_streaming?apikey=' + encodeURIComponent(this.key);
-    let ws;
-    try { ws = new WebSocket(url); } catch (err) {
-      showErr('Не удалось открыть WebSocket Яндекса.<br>' + (err && err.message ? err.message : ''));
-      return;
-    }
-    this.ws = ws;
-
-    ws.onopen = () => {
-      this.base = words.length + dropped;
-      ws.send(JSON.stringify({
-        sessionOptions: {
-          recognitionModel: {
-            audioFormat: { containerAudio: { containerAudioType: 'RAW' } },
-            textNormalization: { textNormalization: 'TEXT_NORMALIZATION_ENABLED' },
-            languageRestriction: { restrictionType: 'WHITELIST', languageCode: ['ru-RU'] }
-          },
-          audioProcessingType: 'REAL_TIME'
-        }
-      }));
-      elStatus.textContent = 'ОНЛАЙН';
-      elStatus.classList.remove('off');
-      elStatus.classList.add('on');
-    };
-
-    ws.onmessage = (ev) => this.onMsg(ev.data);
-
-    ws.onerror = () => {
-      showErr('Ошибка соединения с Яндексом.<br>Проверь API-ключ и интернет.');
-    };
-
-    ws.onclose = () => {
-      // сервер сам рвёт поток — переподключаемся, пока микрофон включён
-      if (this.want) setTimeout(() => { if (this.want) this.openWS(); }, 400);
-    };
-  },
-
-  // разбор ответа: поддерживаем partial / final / finalRefinement (v3) и result (v2)
-  onMsg(raw) {
-    let m;
-    try { m = JSON.parse(raw); } catch (_) { return; }
-
-    const alts = (m.partial && m.partial.alternatives)
-              || (m.final && m.final.alternatives)
-              || (m.finalRefinement && m.finalRefinement.normalizedText && m.finalRefinement.normalizedText.alternatives)
-              || (m.result && m.result.alternatives);
-    if (!alts || !alts.length) return;
-
-    const text = alts[0].text || '';
+  // промежуточный результат: буквы появляются НА ЛЕТУ
+  onPartial(m) {
+    const text = (m && m.result && m.result.partial) ? m.result.partial : '';
     if (!text) return;
-
     S.interim = text;
     const list = text.trim().split(/\s+/).filter(Boolean);
     for (let i = 0; i < list.length; i++) setWordText(this.base + i, list[i]);
     trimEmptyTail();
   },
 
-  // Float32 → Int16 PCM, нарезка на чанки по 100 мс
-  onPcm(f32) {
-    for (let i = 0; i < f32.length; i++) {
-      let v = f32[i];
-      if (v > 1) v = 1; else if (v < -1) v = -1;
-      this.buf.push(v < 0 ? v * 0x8000 : v * 0x7FFF);
-    }
-    while (this.buf.length >= this.CHUNK) {
-      this.sendChunk(this.buf.splice(0, this.CHUNK));
-    }
+  // финальный результат: слово зафиксировано, сдвигаем базу
+  onFinal(m) {
+    const text = (m && m.result && m.result.text) ? m.result.text : '';
+    const list = text.trim().split(/\s+/).filter(Boolean);
+    for (let i = 0; i < list.length; i++) setWordText(this.base + i, list[i]);
+    this.base += list.length;
+    S.interim = '';
+    trimEmptyTail();
   },
 
-  sendChunk(int16) {
-    if (!this.ws || this.ws.readyState !== 1) return;
-    const bytes = new Uint8Array(int16.length * 2);
-    for (let i = 0; i < int16.length; i++) {
-      const s = int16[i] | 0;
-      bytes[i * 2] = s & 0xff;
-      bytes[i * 2 + 1] = (s >> 8) & 0xff;
-    }
-    let bin = '';
-    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    try { this.ws.send(JSON.stringify({ chunk: { data: btoa(bin) } })); } catch (_) {}
-  },
-
-  // выключение микрофона — рвём всё: WS, аудиограф, поток
+  // выключение микрофона — рвём распознаватель, аудиограф, поток
   stop() {
     this.want = false;
     S.interim = '';
-    if (this.ws) {
-      try { if (this.ws.readyState === 1) this.ws.send(JSON.stringify({ audioStreamEnd: true })); } catch (_) {}
-      try { this.ws.close(); } catch (_) {}
-      this.ws = null;
-    }
-    if (this.node) { try { this.node.port.onmessage = null; this.node.disconnect(); } catch (_) {} this.node = null; }
-    if (this.src)  { try { this.src.disconnect(); } catch (_) {} this.src = null; }
+    if (this.rec) { try { this.rec.remove(); } catch (_) {} this.rec = null; }
+    if (this.proc) { try { this.proc.onaudioprocess = null; this.proc.disconnect(); } catch (_) {} this.proc = null; }
+    if (this.src) { try { this.src.disconnect(); } catch (_) {} this.src = null; }
     if (this.sink) { try { this.sink.disconnect(); } catch (_) {} this.sink = null; }
     if (this.stream) { try { this.stream.getTracks().forEach((t) => t.stop()); } catch (_) {} this.stream = null; }
     if (this.actx) { try { this.actx.close(); } catch (_) {} this.actx = null; }
-    this.buf.length = 0;
   }
 };
 
