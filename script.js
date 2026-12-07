@@ -24,6 +24,7 @@ const elLoadFill  = document.getElementById('load-fill');
 const elLoadPct   = document.getElementById('load-pct');
 const elLoadTitle = document.getElementById('load-title');
 const elLoadCancel= document.getElementById('load-cancel');
+const elDebugLog  = document.getElementById('debug-log');
 
 // ВЕРСИЯ СБОРКИ — поднимай при каждой правке, чтобы видеть обновление
 const VERSION = '2.1';
