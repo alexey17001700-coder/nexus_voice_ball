@@ -288,8 +288,7 @@ body{
 .start:hover{transform:translateX(-50%) scale(1.05)}
 .start:active{transform:translateX(-50%) scale(.96)}
 .start.gone{opacity:0;pointer-events:none;transform:translateX(-50%) scale(.8)}
-.start-ico{font-size:17px;animation:spin 3.4s linear infinite;display:inline-block}
-@keyframes spin{to{transform:rotate(360deg)}}
+.start-ico{font-size:17px;display:inline-block}
 
 /* ===== ПОДСКАЗКА / ОШИБКА ===== */
 .hint{
