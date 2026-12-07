@@ -305,7 +305,7 @@ function removeOldestWord() {
 
 function computeLines() {
   const F = fontSize();
-  const adv = F * 0.74;
+  const adv = F * 0.84;
   const spaceW = F * 0.62;
   const maxW = Math.min(W * 0.88, 1100);
 
@@ -340,7 +340,7 @@ function layout() {
   if (!lines.length) return;
 
   const F = fontSize();
-  const adv = F * 0.74;
+  const adv = F * 0.84;
   const lineH = F * 1.34;
   const totalH = lines.length * lineH;
   const startY = H * 0.5 - totalH / 2 + lineH / 2;
