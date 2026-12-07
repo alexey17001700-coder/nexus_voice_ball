@@ -239,6 +239,20 @@ body{
 }
 .hint.gone{opacity:0}
 
+/* ===== КНОПКА ТЕСТ ===== */
+.test{
+  position:fixed; top:14px; right:14px; z-index:40;
+  padding:9px 16px; border-radius:10px; cursor:pointer;
+  font:600 11px/1 ui-monospace,Menlo,Consolas,monospace;
+  letter-spacing:.16em; color:#b6ff3d;
+  background:rgba(10,20,14,.55); backdrop-filter:blur(10px);
+  border:1px solid rgba(182,255,61,.45);
+  box-shadow:0 0 18px rgba(182,255,61,.22);
+  transition:.2s;
+}
+.test:hover{background:rgba(182,255,61,.14);box-shadow:0 0 26px rgba(182,255,61,.4)}
+.test:active{transform:scale(.94)}
+
 .err{
   position:fixed;
   left:50%;top:50%;
