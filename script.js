@@ -693,8 +693,7 @@ function computeLines() {
   let cur = [], curW = 0;
 
   for (const w of words) {
-    if (w.kind === 'ai') continue;   // ответы шара — не в центре, а в случайных местах
-    const width = w.text.length * adv;
+    const width = w.target.length * adv;   // ФИНАЛЬНАЯ ширина — блок не «растёт» по мере печати
     const add = (cur.length ? spaceW : 0) + width;
     if (curW + add > maxW && cur.length) {
       lines.push({ items: cur, width: curW });
