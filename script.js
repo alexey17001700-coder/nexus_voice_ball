@@ -753,7 +753,7 @@ function layout() {
     if (!aiAnchor.has(key)) {
       const blockH = y + lineH;                        // высота блока фразы
       const zx = W * (0.20 + Math.random() * 0.60);    // центр по X
-      const zy = H * (0.30 + Math.random() * 0.40);    // центр по Y
+      const zy = H * (0.14 + Math.random() * 0.18);    // ВЕРХНЯЯ зона (ответы — сверху)
       const ax = Math.max(12, Math.min(W - spanW - 12, zx - spanW / 2));
       const ay = Math.max(12, Math.min(H - blockH - 12, zy - blockH / 2));
       aiAnchor.set(key, { x: ax, y: ay });
