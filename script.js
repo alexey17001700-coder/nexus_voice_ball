@@ -682,7 +682,7 @@ function removeOldestWord() {
   }
 }
 
-function computeLines() {
+function computeLines(kind) {
   const F = fontSize();
   const adv = F * 0.84;
   const spaceW = F * 0.62;
@@ -692,6 +692,7 @@ function computeLines() {
   let cur = [], curW = 0;
 
   for (const w of words) {
+    if (w.kind !== kind) continue;         // раскладываем только слова этого типа (user / ai)
     const width = w.target.length * adv;   // ФИНАЛЬНАЯ ширина — блок не «растёт» по мере печати
     const add = (cur.length ? spaceW : 0) + width;
     if (curW + add > maxW && cur.length) {
@@ -707,44 +708,56 @@ function computeLines() {
   return lines;
 }
 
+// раскладывает готовые строки в горизонтальную полосу, выровненную по центру
+function placeLines(lines, startY, lineH, adv) {
+  lines.forEach((ln, li) => {
+    let x = W * 0.5 - ln.width / 2;        // ГОРИЗОНТАЛЬ — строго по центру
+    const y = startY + li * lineH;
+    ln.items.forEach((tk, ti) => {
+      if (ti > 0) x += tk.space;
+      const startX = x;
+      for (const l of tk.w.letters) {
+        l.tx = x + adv / 2;
+        l.ty = y;
+        x += adv;
+      }
+      // место под ещё не рождённые буквы — слово не «растёт» вправо
+      x = startX + tk.w.target.length * adv;
+    });
+  });
+}
+
 function layout() {
   if (!words.length) return;
 
-  let lines = [];
+  let userLines = [], aiLines = [];
   for (let guard = 0; guard < 60; guard++) {
-    lines = computeLines();
-    if (lines.length <= MAX_LINES || words.length <= 1) break;
+    userLines = computeLines('user');
+    aiLines   = computeLines('ai');
+    if (userLines.length + aiLines.length <= MAX_LINES || words.length <= 1) break;
     removeOldestWord();
   }
   const F = fontSize();
   const adv = F * 0.84;
   const lineH = F * 1.34;
+  const cy = H * 0.5;                      // центр экрана — там шар
 
-  // ЕДИНАЯ ЗОНА ПЕЧАТИ — строго по центру, чуть ниже шара.
-  // И слова Босса, и ответы шара идут ОДНИМ блоком, чтобы ничего не улетало за экран.
-  if (lines.length) {
-    const totalH = lines.length * lineH;
-    const topLimit = H * 0.50;          // не выше середины экрана
-    const bottomLimit = H - 100;        // не ниже 100 px от низа
-    let startY = H * 0.5 + 50;          // базовая линия — чуть ниже шара
-    if (startY + totalH > bottomLimit) startY = bottomLimit - totalH;   // блок не влезает вниз — поднимаем
-    startY = Math.max(topLimit, startY);                                // но не выше середины
+  // СЛОВА БОССА — НАД шаром, блок растёт ВВЕРХ от центра
+  if (userLines.length) {
+    const totalH = userLines.length * lineH;
+    let startY = (cy - 46) - totalH + lineH;   // низ блока — чуть выше шара
+    startY = Math.max(16, startY);             // не вылезаем за верх экрана
+    placeLines(userLines, startY, lineH, adv);
+  }
 
-    lines.forEach((ln, li) => {
-      let x = W * 0.5 - ln.width / 2;   // ГОРИЗОНТАЛЬ — строго по центру
-      const y = startY + li * lineH;
-      ln.items.forEach((tk, ti) => {
-        if (ti > 0) x += tk.space;
-        const startX = x;
-        for (const l of tk.w.letters) {
-          l.tx = x + adv / 2;
-          l.ty = y;
-          x += adv;
-        }
-        // место под ещё не рождённые буквы — слово не «растёт» вправо
-        x = startX + tk.w.target.length * adv;
-      });
-    });
+  // ОТВЕТ ШАРА — ПОД шаром, блок растёт ВНИЗ от центра
+  if (aiLines.length) {
+    const totalH = aiLines.length * lineH;
+    let startY = cy + 46;                      // верх блока — чуть ниже шара
+    const bottomLimit = H - 40;
+    if (startY + totalH > bottomLimit) startY = bottomLimit - totalH;
+    startY = Math.max(cy + 20, startY);
+    placeLines(aiLines, startY, lineH, adv);
   }
 }
 
