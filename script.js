@@ -1293,6 +1293,18 @@ if (elNs) {
   });
 }
 
+/* ==================== КНОПКА РАСП (движок распознавания) ==================== */
+const elRec = document.getElementById('rec');
+if (elRec) {
+  elRec.textContent = 'РАСП: ' + (STT_ENGINE === 'phone' ? 'ТЕЛЕФОН' : 'VOSK');
+  elRec.addEventListener('click', () => {
+    if (S.listening) { showErr('Сначала останови слух (кнопка ОСТАНОВИТЬ СЛУХ).'); return; }
+    STT_ENGINE = STT_ENGINE === 'phone' ? 'vosk' : 'phone';
+    elRec.textContent = 'РАСП: ' + (STT_ENGINE === 'phone' ? 'ТЕЛЕФОН' : 'VOSK');
+    log('Распознавание: ' + (STT_ENGINE === 'phone' ? 'телефон (Web Speech)' : 'Vosk (локально)'));
+  });
+}
+
 /* ==================== КНОПКА ИИ (API Штаба) ==================== */
 function setBrainUI(txt, isOn) {
   if (elBrain) {
