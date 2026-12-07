@@ -1200,7 +1200,7 @@ async function askBrain(phrase) {
   brainBusy = true;
   showAnswer('ДУМАЮ...', true);
   // ПАУЗА: пока мозг думает — Vosk молотит тишину и жрёт CPU. Стоп.
-  try { STT.pause(); console.log('[NEXUS] STT.pause() — Vosk остановлен на время ответа'); } catch (_) {}
+  try { sttPause(); console.log('[NEXUS] STT.pause() — распознавание остановлено на время ответа'); } catch (_) {}
   const t0 = performance.now();
   let firstMs = 0;
   let got = false;
