@@ -1,0 +1,634 @@
+/* ============================================================
+   NEXUS VOICE // ЦИФРОВАЯ СУЩНОСТЬ, СЛУШАЮЩАЯ ГОЛОС
+   Чистый код: Canvas 2D + Web Audio API + Web Speech API
+   Без библиотек. Только requestAnimationFrame + Delta Time.
+   ============================================================ */
+(() => {
+'use strict';
+
+/* ==================== DOM ==================== */
+const canvas   = document.getElementById('scene');
+const ctx      = canvas.getContext('2d', { alpha: false });
+const elStart  = document.getElementById('start');
+const elHint   = document.getElementById('hint');
+const elIdle   = document.getElementById('idle');
+const elErr    = document.getElementById('err');
+const elStatus = document.getElementById('hud-status');
+const elLevel  = document.getElementById('hud-level');
+const elWords  = document.getElementById('hud-words');
+const elFps    = document.getElementById('hud-fps');
+const elBar    = document.getElementById('hud-bar');
+
+/* ==================== РАЗМЕРЫ ==================== */
+let W = 0, H = 0, DPR = 1;
+
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width  = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  canvas.style.width  = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  layout();
+}
+window.addEventListener('resize', resize);
+
+/* ==================== СОСТОЯНИЕ ==================== */
+const S = {
+  t: 0,
+  level: 0,      // сглаженная громкость 0..1
+  raw: 0,        // мгновенная громкость
+  bass: 0,       // низкие частоты
+  flash: 0,      // вспышка
+  shake: 0,      // тряска
+  listening: false,
+  interim: '',
+  fps: 60
+};
+
+/* ==================== АУДИО ==================== */
+const Audio = {
+  ctx: null, analyser: null, time: null, freq: null, ready: false,
+
+  async start() {
+    if (this.ready) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) throw new Error('Web Audio API не поддерживается');
+    this.ctx = new AC();
+    if (this.ctx.state === 'suspended') await this.ctx.resume();
+
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+
+    const src = this.ctx.createMediaStreamSource(stream);
+    this.analyser = this.ctx.createAnalyser();
+    this.analyser.fftSize = 1024;
+    this.analyser.smoothingTimeConstant = 0.70;
+    src.connect(this.analyser);
+
+    this.time = new Uint8Array(this.analyser.fftSize);
+    this.freq = new Uint8Array(this.analyser.frequencyBinCount);
+    this.ready = true;
+  },
+
+  read() {
+    if (!this.ready) { S.raw = 0; S.bass = 0; return; }
+
+    // RMS по временной области
+    this.analyser.getByteTimeDomainData(this.time);
+    let sum = 0;
+    for (let i = 0; i < this.time.length; i++) {
+      const v = (this.time[i] - 128) / 128;
+      sum += v * v;
+    }
+    const rms = Math.sqrt(sum / this.time.length);
+    S.raw = Math.min(1, rms * 3.6);
+
+    // низкие частоты (бас)
+    this.analyser.getByteFrequencyData(this.freq);
+    let b = 0;
+    const n = Math.min(28, this.freq.length);
+    for (let i = 0; i < n; i++) b += this.freq[i];
+    S.bass = Math.min(1, (b / n) / 185);
+  }
+};
+
+/* ==================== РАСПОЗНАВАНИЕ РЕЧИ ==================== */
+const Speech = {
+  rec: null,
+  want: false,
+
+  start() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      showErr('Браузер не поддерживает распознавание речи.<br>Открой в Chrome или Edge.');
+      return;
+    }
+    const rec = new SR();
+    rec.lang = 'ru-RU';
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+
+    rec.onresult = (e) => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        const txt = r[0].transcript;
+        if (r.isFinal) addWords(txt);
+        else interim += txt;
+      }
+      S.interim = interim.trim();
+    };
+
+    rec.onerror = (e) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        showErr('Доступ к микрофону запрещён.<br>Разреши его в настройках браузера и обнови страницу.');
+        this.want = false;
+      }
+    };
+
+    rec.onend = () => {
+      if (this.want) { try { rec.start(); } catch (_) {} }
+    };
+
+    this.rec = rec;
+    this.want = true;
+    try { rec.start(); } catch (_) {}
+  }
+};
+
+/* ==================== ЧАСТИЦЫ (НЕЙРОСЕТЬ) ==================== */
+const P = [];
+const LINK = 118;
+let PCOUNT = 620;
+
+const PALETTE = ['#7df9ff', '#00e5ff', '#ff2bd6', '#b6ff3d', '#8b5cff', '#ffffff'];
+
+function initParticles() {
+  PCOUNT = W < 700 ? 360 : (W < 1200 ? 520 : 660);
+  P.length = 0;
+  for (let i = 0; i < PCOUNT; i++) {
+    P.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      vx: (Math.random() - 0.5) * 70,
+      vy: (Math.random() - 0.5) * 70,
+      c: PALETTE[(Math.random() * PALETTE.length) | 0],
+      ph: Math.random() * Math.PI * 2
+    });
+  }
+}
+
+function updateParticles(dt) {
+  const cx = W * 0.5, cy = H * 0.5;
+  const lvl = S.level;
+  const damp = Math.pow(0.30, dt);
+
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i];
+    let dx = p.x - cx, dy = p.y - cy;
+    let d = Math.sqrt(dx * dx + dy * dy) || 1;
+    const nx = dx / d, ny = dy / d;
+
+    // голос расталкивает облако наружу
+    const push = lvl * 1500 * dt;
+    p.vx += nx * push;
+    p.vy += ny * push;
+
+    // вихрь — облако живёт, а не стоит
+    p.vx += -ny * 30 * dt;
+    p.vy +=  nx * 30 * dt;
+
+    // слабое притяжение к центру — облако не разлетается навсегда
+    p.vx -= nx * 11 * dt;
+    p.vy -= ny * 11 * dt;
+
+    p.vx *= damp;
+    p.vy *= damp;
+
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+
+    // заворачивание за края
+    if (p.x < -50) p.x = W + 50; else if (p.x > W + 50) p.x = -50;
+    if (p.y < -50) p.y = H + 50; else if (p.y > H + 50) p.y = -50;
+  }
+}
+
+/* ==================== СЛОВА И БУКВЫ ==================== */
+const letters = [];   // все буквы на сцене
+const words   = [];   // группы-слова
+const MAX_LINES = 5;
+
+function fontSize() {
+  return Math.max(20, Math.min(58, Math.min(W / 15, H / 11)));
+}
+
+function edgePoint() {
+  const m = 70;
+  const side = (Math.random() * 4) | 0;
+  if (side === 0) return { x: Math.random() * W, y: -m };
+  if (side === 1) return { x: W + m, y: Math.random() * H };
+  if (side === 2) return { x: Math.random() * W, y: H + m };
+  return { x: -m, y: Math.random() * H };
+}
+
+function spawnLetter(ch) {
+  const e = edgePoint();
+  const dx = W * 0.5 - e.x, dy = H * 0.5 - e.y;
+  const d = Math.sqrt(dx * dx + dy * dy) || 1;
+  const sp = 240 + Math.random() * 300;
+  return {
+    ch,
+    x: e.x, y: e.y,
+    vx: (dx / d) * sp,
+    vy: (dy / d) * sp,
+    tx: W * 0.5, ty: H * 0.5,
+    rot: (Math.random() - 0.5) * 2.4,
+    vr: (Math.random() - 0.5) * 4,
+    alpha: 0,
+    settled: false
+  };
+}
+
+function addWords(text) {
+  const parts = String(text).split(/\s+/).filter(Boolean);
+  for (const w of parts) addWord(w);
+}
+
+function addWord(raw) {
+  const clean = raw.replace(/[^\p{L}\p{N}\-]/gu, '').toUpperCase();
+  if (!clean) return;
+
+  const group = { text: clean, letters: [], settled: false };
+  for (const ch of clean) {
+    const l = spawnLetter(ch);
+    group.letters.push(l);
+    letters.push(l);
+  }
+  words.push(group);
+
+  layout();
+
+  S.flash = Math.min(1, S.flash + 0.85);
+  S.shake = Math.min(1, S.shake + 0.65);
+  S.interim = '';
+}
+
+function removeOldestWord() {
+  const w = words.shift();
+  if (!w) return;
+  for (const l of w.letters) {
+    const i = letters.indexOf(l);
+    if (i >= 0) letters.splice(i, 1);
+  }
+}
+
+function computeLines() {
+  const F = fontSize();
+  const adv = F * 0.74;
+  const spaceW = F * 0.62;
+  const maxW = Math.min(W * 0.88, 1100);
+
+  const lines = [];
+  let cur = [], curW = 0;
+
+  for (const w of words) {
+    const width = w.text.length * adv;
+    const add = (cur.length ? spaceW : 0) + width;
+    if (curW + add > maxW && cur.length) {
+      lines.push({ items: cur, width: curW });
+      cur = [{ w, width, space: spaceW }];
+      curW = width;
+    } else {
+      cur.push({ w, width, space: spaceW });
+      curW += add;
+    }
+  }
+  if (cur.length) lines.push({ items: cur, width: curW });
+  return lines;
+}
+
+function layout() {
+  if (!words.length) return;
+
+  let lines = [];
+  for (let guard = 0; guard < 60; guard++) {
+    lines = computeLines();
+    if (lines.length <= MAX_LINES || words.length <= 1) break;
+    removeOldestWord();
+  }
+  if (!lines.length) return;
+
+  const F = fontSize();
+  const adv = F * 0.74;
+  const lineH = F * 1.34;
+  const totalH = lines.length * lineH;
+  const startY = H * 0.5 - totalH / 2 + lineH / 2;
+
+  lines.forEach((ln, li) => {
+    let x = W * 0.5 - ln.width / 2;
+    const y = startY + li * lineH;
+    ln.items.forEach((tk, ti) => {
+      if (ti > 0) x += tk.space;
+      for (const l of tk.w.letters) {
+        l.tx = x + adv / 2;
+        l.ty = y;
+        x += adv;
+      }
+    });
+  });
+}
+
+function updateLetters(dt) {
+  const lvl = S.level;
+  const K = 34, DAMP = 7.5;
+  const rotDecay = Math.pow(0.30, dt);
+
+  for (let i = 0; i < letters.length; i++) {
+    const l = letters[i];
+
+    l.vx += (l.tx - l.x) * K * dt;
+    l.vy += (l.ty - l.y) * K * dt;
+    l.vx -= l.vx * DAMP * dt;
+    l.vy -= l.vy * DAMP * dt;
+
+    const jitter = lvl * 110 * dt;
+    l.x += l.vx * dt + (Math.random() - 0.5) * jitter;
+    l.y += l.vy * dt + (Math.random() - 0.5) * jitter;
+
+    l.rot += l.vr * dt;
+    l.vr *= rotDecay;
+    l.rot *= rotDecay;
+
+    l.alpha += (1 - l.alpha) * Math.min(1, dt * 3.4);
+
+    if (!l.settled) {
+      const dx = l.tx - l.x, dy = l.ty - l.y;
+      if (dx * dx + dy * dy < 16 && Math.abs(l.vx) < 70 && Math.abs(l.vy) < 70) {
+        l.settled = true;
+      }
+    }
+  }
+
+  // слово собралось → вспышка
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    if (w.settled) continue;
+    let ok = true;
+    for (const l of w.letters) { if (!l.settled) { ok = false; break; } }
+    if (ok) {
+      w.settled = true;
+      S.flash = Math.min(1, S.flash + 0.45);
+      S.shake = Math.min(1, S.shake + 0.30);
+    }
+  }
+}
+
+/* ==================== ОТРИСОВКА ==================== */
+const grid = new Map();
+
+function drawLinks() {
+  grid.clear();
+  const cell = LINK;
+
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i];
+    const key = Math.floor(p.x / cell) + ',' + Math.floor(p.y / cell);
+    let a = grid.get(key);
+    if (!a) { a = []; grid.set(key, a); }
+    a.push(i);
+  }
+
+  const b0 = [], b1 = [], b2 = [], b3 = [];
+  const L2 = LINK * LINK;
+
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i];
+    const gx = Math.floor(p.x / cell), gy = Math.floor(p.y / cell);
+
+    for (let ox = -1; ox <= 1; ox++) {
+      for (let oy = -1; oy <= 1; oy++) {
+        const arr = grid.get((gx + ox) + ',' + (gy + oy));
+        if (!arr) continue;
+        for (let k = 0; k < arr.length; k++) {
+          const j = arr[k];
+          if (j <= i) continue;
+          const q = P[j];
+          const dx = p.x - q.x, dy = p.y - q.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 > L2) continue;
+          const t = 1 - Math.sqrt(d2) / LINK;
+          const bucket = t > 0.75 ? b3 : t > 0.5 ? b2 : t > 0.25 ? b1 : b0;
+          bucket.push(p.x, p.y, q.x, q.y);
+        }
+      }
+    }
+  }
+
+  const buckets = [b0, b1, b2, b3];
+  const alphas  = [0.045, 0.09, 0.17, 0.30];
+  const boost = 0.55 + S.level * 1.1;
+
+  for (let b = 0; b < 4; b++) {
+    const arr = buckets[b];
+    if (!arr.length) continue;
+    ctx.globalAlpha = Math.min(1, alphas[b] * boost);
+    ctx.strokeStyle = b >= 2 ? '#7df9ff' : '#2b6cff';
+    ctx.lineWidth = b >= 2 ? 1.05 : 0.65;
+    ctx.beginPath();
+    for (let k = 0; k < arr.length; k += 4) {
+      ctx.moveTo(arr[k], arr[k + 1]);
+      ctx.lineTo(arr[k + 2], arr[k + 3]);
+    }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawParticles() {
+  ctx.globalCompositeOperation = 'lighter';
+  const lvl = S.level;
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i];
+    const s = 1.1 + lvl * 2.4 + Math.sin(S.t * 3 + p.ph) * 0.35;
+    ctx.fillStyle = p.c;
+    ctx.globalAlpha = 0.55 + lvl * 0.45;
+    ctx.fillRect(p.x - s * 0.5, p.y - s * 0.5, s, s);
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function drawCore() {
+  const cx = W * 0.5, cy = H * 0.5;
+  const pulse = 0.5 + 0.5 * Math.sin(S.t * 2.1);
+  const r = 40 + pulse * 16 + S.level * 120 + S.bass * 60;
+
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+  g.addColorStop(0, 'rgba(180,255,255,' + (0.20 + S.level * 0.35) + ')');
+  g.addColorStop(0.35, 'rgba(0,229,255,' + (0.10 + S.level * 0.22) + ')');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function drawLetters() {
+  if (!letters.length) return;
+  const F = fontSize();
+  ctx.font = '700 ' + F + 'px "Consolas","SF Mono",ui-monospace,monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  const lvl = S.level;
+  for (let i = 0; i < letters.length; i++) {
+    const l = letters[i];
+    ctx.save();
+    ctx.translate(l.x, l.y);
+    ctx.rotate(l.rot);
+    ctx.globalAlpha = l.alpha;
+    ctx.shadowColor = l.settled ? '#00e5ff' : '#ff2bd6';
+    ctx.shadowBlur = 16 + lvl * 34;
+    ctx.fillStyle = l.settled ? '#eafcff' : '#9df4ff';
+    ctx.fillText(l.ch, 0, 0);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawInterim() {
+  if (!S.interim) return;
+  ctx.font = '400 ' + Math.max(12, fontSize() * 0.42) + 'px "Consolas",monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.globalAlpha = 0.42;
+  ctx.fillStyle = '#b6ff3d';
+  ctx.shadowColor = '#b6ff3d';
+  ctx.shadowBlur = 14;
+  ctx.fillText(S.interim.toUpperCase(), W * 0.5, H - 92);
+  ctx.shadowBlur = 0;
+  ctx.globalAlpha = 1;
+}
+
+function drawFlash() {
+  if (S.flash < 0.01) return;
+  const cx = W * 0.5, cy = H * 0.5;
+  const R = Math.max(W, H) * 0.8;
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+  g.addColorStop(0, 'rgba(200,255,255,' + (0.50 * S.flash) + ')');
+  g.addColorStop(0.35, 'rgba(0,229,255,' + (0.16 * S.flash) + ')');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = g;
+  ctx.fillRect(-60, -60, W + 120, H + 120);
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function draw() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+  if (S.shake > 0.003) {
+    const s = S.shake * 17;
+    ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
+  }
+
+  // шлейф
+  ctx.fillStyle = 'rgba(3,5,10,0.30)';
+  ctx.fillRect(-60, -60, W + 120, H + 120);
+
+  drawLinks();
+  drawParticles();
+  drawCore();
+  drawLetters();
+  drawInterim();
+  drawFlash();
+}
+
+/* ==================== ЦИКЛ ==================== */
+let last = performance.now();
+let fpsAcc = 0, fpsFrames = 0;
+
+function frame(now) {
+  let dt = (now - last) / 1000;
+  last = now;
+  if (dt > 0.05) dt = 0.05;
+  if (dt <= 0) dt = 1 / 60;
+
+  S.t += dt;
+
+  Audio.read();
+
+  // сглаживание громкости
+  S.level += (S.raw - S.level) * Math.min(1, dt * 13);
+
+  // затухание эффектов
+  S.flash *= Math.pow(0.02, dt);
+  S.shake *= Math.pow(0.008, dt);
+
+  updateParticles(dt);
+  updateLetters(dt);
+  draw();
+
+  // FPS
+  fpsAcc += dt; fpsFrames++;
+  if (fpsAcc >= 0.5) {
+    S.fps = Math.round(fpsFrames / fpsAcc);
+    fpsAcc = 0; fpsFrames = 0;
+    elFps.textContent = S.fps;
+  }
+
+  // HUD
+  const pct = Math.round(S.level * 100);
+  elLevel.textContent = pct + '%';
+  elBar.style.width = pct + '%';
+  elWords.textContent = words.length;
+
+  // ожидание
+  const idleOn = words.length === 0 && S.level < 0.07;
+  elIdle.classList.toggle('hide', !idleOn);
+
+  requestAnimationFrame(frame);
+}
+
+/* ==================== ВЗАИМОДЕЙСТВИЕ ==================== */
+function burst(x, y) {
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i];
+    const dx = p.x - x, dy = p.y - y;
+    const d = Math.sqrt(dx * dx + dy * dy) || 1;
+    if (d < 340) {
+      const f = (1 - d / 340) * 950;
+      p.vx += (dx / d) * f;
+      p.vy += (dy / d) * f;
+    }
+  }
+  S.flash = Math.min(1, S.flash + 0.75);
+  S.shake = Math.min(1, S.shake + 0.55);
+}
+
+window.addEventListener('pointerdown', (e) => {
+  if (e.target === elStart) return;
+  burst(e.clientX, e.clientY);
+});
+
+function showErr(html) {
+  elErr.innerHTML = html;
+  elErr.classList.add('show');
+  setTimeout(() => elErr.classList.remove('show'), 7000);
+}
+
+elStart.addEventListener('click', async () => {
+  elStart.disabled = true;
+  try {
+    await Audio.start();
+    Speech.start();
+    S.listening = true;
+    elStatus.textContent = 'ОНЛАЙН';
+    elStatus.classList.remove('off');
+    elStatus.classList.add('on');
+    elStart.classList.add('gone');
+    elHint.classList.add('gone');
+    S.flash = 1;
+    S.shake = 0.8;
+  } catch (err) {
+    elStart.disabled = false;
+    showErr('Не удалось получить доступ к микрофону.<br>' + (err && err.message ? err.message : ''));
+  }
+});
+
+/* ==================== СТАРТ ==================== */
+resize();
+initParticles();
+requestAnimationFrame(frame);
+
+})();
