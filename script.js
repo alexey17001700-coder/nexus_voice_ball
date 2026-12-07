@@ -1208,8 +1208,9 @@ async function askBrain(phrase) {
   let firstMs = 0;
   let got = false;
   aiStreamStart();
+  let reply = '';
   try {
-    const reply = await Brain.askStream(phrase, (full) => {
+    reply = await Brain.askStream(phrase, (full) => {
       if (!got) {
         got = true;
         firstMs = Math.round(performance.now() - t0);
