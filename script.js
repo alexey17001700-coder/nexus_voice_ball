@@ -744,10 +744,13 @@ function layout() {
       if (x > spanW) spanW = x;
     }
 
-    // 2) якорь фразы — случайная точка, считается ОДИН раз (фраза не прыгает)
+    // 2) якорь фразы — в ЦЕНТРАЛЬНОЙ зоне, всегда целиком на экране
     if (!aiAnchor.has(key)) {
-      const ax = 12 + Math.random() * Math.max(1, W - spanW - 24);
-      const ay = H * (0.18 + Math.random() * 0.64);
+      const blockH = y + lineH;                        // высота блока фразы
+      const zx = W * (0.20 + Math.random() * 0.60);    // центр по X
+      const zy = H * (0.30 + Math.random() * 0.40);    // центр по Y
+      const ax = Math.max(12, Math.min(W - spanW - 12, zx - spanW / 2));
+      const ay = Math.max(12, Math.min(H - blockH - 12, zy - blockH / 2));
       aiAnchor.set(key, { x: ax, y: ay });
     }
     const a = aiAnchor.get(key);
