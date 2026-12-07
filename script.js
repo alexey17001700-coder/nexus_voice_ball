@@ -215,6 +215,13 @@ function updateParticles(dt) {
     p.vx += Math.cos(t) * 11 * dt;
     p.vy += Math.sin(t * 1.3) * 11 * dt;
 
+    // 2.5 ВИХРЬ — хаотичное, но НАПРАВЛЕННОЕ вращение вокруг центра
+    const rx = p.x - cx, ry = p.y - cy;
+    const rd = Math.sqrt(rx * rx + ry * ry) || 1;
+    const spin = 46 + 34 * Math.sin(now * 0.5 + p.ph);
+    p.vx += (-ry / rd) * spin * dt;
+    p.vy += ( rx / rd) * spin * dt;
+
     // 3. ГОЛОС — лёгкое ДЫХАНИЕ, а не взрыв
     let ex = p.x - cx, ey = p.y - cy;
     const ed = Math.sqrt(ex * ex + ey * ey) || 1;
