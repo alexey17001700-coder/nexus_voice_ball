@@ -909,7 +909,7 @@ elStart.addEventListener('click', async () => {
   elStart.disabled = true;
   try {
     await Audio.start();
-    Speech.start();
+    await STT.start();
     setMicUI(true);
     S.flash = 1;
     S.shake = 0.8;
