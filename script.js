@@ -206,7 +206,7 @@ function updateParticles(dt) {
     let dx = p.hx - p.x, dy = p.hy - p.y;
     const d = Math.sqrt(dx * dx + dy * dy) || 1;
     const nx = dx / d, ny = dy / d;
-    const pull = 26 + d * 3.4;          // жёсткая пружина: отлетела — вернулась
+    const pull = 32 + d * 3.6;          // жёсткая пружина: отлетела — вернулась в шар
     p.vx += nx * pull * dt;
     p.vy += ny * pull * dt;
 
