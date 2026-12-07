@@ -226,11 +226,14 @@ const STT = {
 
     let lastErr = '';
     for (const u of this.MODEL_URLS) {
-      let timer = null;
+      // ВАЖНО: модель грузится ВНУТРИ Web Worker (создан из blob-URL).
+      // Относительный путь там разворачивается от blob, а не от страницы → fetch падает,
+      // воркер молча умирает, и промис createModel НИКОГДА не завершается (вечная "распаковка").
+      // Поэтому всегда передаём АБСОЛЮТНЫЙ URL.
+      const abs = new URL(u, location.href).href;
       try {
-        // 1. Качаем файл отдельным fetch — только ради прогресс-бара (кладём в кэш браузера)
-        log('0. Скачиваю файл модели: ' + u);
-        await this.fetchWithProgress(u);
+        log('0. Скачиваю файл модели: ' + abs);
+        await this.fetchWithProgress(abs);
         if (this.abort) { this.loading = false; showLoad(false); return null; }
         log('Файл скачан, начинаю распаковку...');
         // 2. createModel принимает ТОЛЬКО строку-URL — файл уже в кэше, скачается мгновенно
