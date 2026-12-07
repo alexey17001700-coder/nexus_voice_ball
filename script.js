@@ -219,7 +219,7 @@ function updateParticles(dt) {
     // 2.5 ВИХРЬ — хаотичное, но НАПРАВЛЕННОЕ вращение вокруг центра
     const rx = p.x - cx, ry = p.y - cy;
     const rd = Math.sqrt(rx * rx + ry * ry) || 1;
-    const spin = 46 + 34 * Math.sin(now * 0.5 + p.ph);
+    const spin = 24 + 14 * Math.sin(now * 0.5 + p.ph);
     p.vx += (-ry / rd) * spin * dt;
     p.vy += ( rx / rd) * spin * dt;
 
