@@ -454,10 +454,23 @@ function layout() {
   });
 }
 
+// буква отжила своё — убираем её со сцены, строка пересобирается
+function killLetter(l) {
+  const i = letters.indexOf(l);
+  if (i >= 0) letters.splice(i, 1);
+  const g = l.owner;
+  if (g) {
+    const k = g.letters.indexOf(l);
+    if (k >= 0) g.letters.splice(k, 1);
+  }
+  layout();
+}
+
 function updateLetters(dt) {
   const lvl = S.level;
   const K = 34, DAMP = 7.5;
   const rotDecay = Math.pow(0.30, dt);
+  const dead = [];
 
   for (let i = 0; i < letters.length; i++) {
     const l = letters[i];
