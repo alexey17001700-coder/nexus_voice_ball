@@ -820,7 +820,7 @@ function drawLinks() {
 
   const b0 = [], b1 = [], b2 = [], b3 = [];
   const L2 = LINK * LINK;
-  const MAXLINKS = 3200;   // ОПТИМИЗАЦИЯ: жёсткий потолок линий — гарантия 60 FPS
+  const MAXLINKS = 1800;   // ОПТИМИЗАЦИЯ FPS: 3200 → 1800 — жёсткий потолок линий
   let linkCount = 0;
 
   outer:
