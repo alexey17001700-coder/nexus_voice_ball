@@ -635,11 +635,13 @@ function drawInterim() {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.globalAlpha = 0.42;
-  ctx.fillStyle = '#b6ff3d';
-  ctx.shadowColor = '#b6ff3d';
-  ctx.shadowBlur = 14;
+  // ОПТИМИЗАЦИЯ: без shadowBlur — свечение через 'lighter'
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = 'rgba(182,255,61,0.35)';
   ctx.fillText(S.interim.toUpperCase(), W * 0.5, H - 92);
-  ctx.shadowBlur = 0;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#b6ff3d';
+  ctx.fillText(S.interim.toUpperCase(), W * 0.5, H - 92);
   ctx.globalAlpha = 1;
 }
 
