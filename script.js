@@ -27,6 +27,9 @@ const elLoadCancel= document.getElementById('load-cancel');
 const elDebugLog  = document.getElementById('debug-log');
 const elTelRam    = document.getElementById('tel-ram');
 const elTelStatus = document.getElementById('tel-status');
+const elAnswer    = document.getElementById('answer');
+const elBrain     = document.getElementById('hud-brain');
+const elAi        = document.getElementById('ai');
 
 // ВЕРСИЯ СБОРКИ — поднимай при каждой правке, чтобы видеть обновление
 const VERSION = '2.7';
