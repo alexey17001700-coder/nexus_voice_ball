@@ -175,7 +175,7 @@ function initParticles() {
   PCOUNT = W < 700 ? 360 : (W < 1200 ? 520 : 660);
   P.length = 0;
   const cx = W * 0.5, cy = H * 0.5;
-  const R = Math.min(W, H) * 0.36;   // радиус шара
+  const R = Math.min(W, H) * 0.32;   // радиус шара
   for (let i = 0; i < PCOUNT; i++) {
     // равномерное распределение по диску → частицы образуют ФОРМУ ШАРА
     const a = Math.random() * Math.PI * 2;
