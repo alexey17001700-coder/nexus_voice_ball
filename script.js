@@ -1107,6 +1107,35 @@ if (elNs) {
   });
 }
 
+/* ==================== КНОПКА ИИ (локальная модель) ==================== */
+function setBrainUI(txt, isOn) {
+  if (elBrain) {
+    elBrain.textContent = txt;
+    elBrain.classList.toggle('on', !!isOn);
+    elBrain.classList.toggle('off', !isOn);
+  }
+}
+if (window.Brain) {
+  Brain.onState((s) => {
+    if (s === 'loading') { setBrainUI('ЗАГРУЗКА', false); if (elAi) elAi.textContent = 'ИИ: ГРУЖУ...'; }
+    else if (s.indexOf('progress:') === 0) { setBrainUI('ЗАГРУЗКА', false); }
+    else if (s.indexOf('ready:') === 0) { setBrainUI('ИИ', true); if (elAi) elAi.textContent = 'ИИ: ВКЛ'; log('Мозг: локальная модель готова'); }
+    else if (s.indexOf('fallback:') === 0) { setBrainUI('СКРИПТ', false); if (elAi) elAi.textContent = 'ИИ: ВЫКЛ'; log('Мозг: ' + s.slice(9)); }
+  });
+}
+if (elAi) {
+  elAi.addEventListener('click', async () => {
+    if (!window.Brain) { showErr('Модуль brain.js не загрузился'); return; }
+    if (Brain.ready) { showAnswer('Мозг уже работает на локальной ИИ.', false); return; }
+    elAi.disabled = true;
+    elAi.textContent = 'ИИ: ГРУЖУ...';
+    const ok = await Brain.loadLLM();
+    elAi.disabled = false;
+    elAi.textContent = ok ? 'ИИ: ВКЛ' : 'ИИ: ВЫКЛ';
+    if (!ok) showAnswer('Локальная ИИ не запустилась — работаю на скриптах.', false);
+  });
+}
+
 /* ==================== СТАРТ ==================== */
 resize();
 initParticles();
