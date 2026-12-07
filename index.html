@@ -45,6 +45,16 @@
 <div id="hint" class="hint">Разреши микрофон и говори — слова слетятся в центр</div>
 <div id="err" class="err"></div>
 
+<!-- ===== ЗАГРУЗКА МОДЕЛИ ===== -->
+<div id="load" class="load">
+  <div class="load-box">
+    <div id="load-title" class="load-title">ЗАГРУЗКА МОДЕЛИ VOSK...</div>
+    <div class="load-bar"><i id="load-fill"></i></div>
+    <div id="load-pct" class="load-pct">0%</div>
+    <button id="load-cancel" class="load-cancel">ОТМЕНА</button>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/vosk-browser@0.0.5/dist/vosk.js"></script>
 <script src="script.js?v=9"></script>
 </body>
