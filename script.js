@@ -583,7 +583,7 @@ function pumpQueue(dt) {
 
   for (const g of words) {
     if (g.shown < g.target.length) {
-      const l = spawnLetter(g.target[g.shown]);
+      const l = spawnLetter(g.target[g.shown], g.kind);
       l.owner = g;                 // к какому слову принадлежит буква
       g.letters.push(l);
       letters.push(l);
