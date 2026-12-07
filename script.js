@@ -150,27 +150,63 @@ const STT = {
     'https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip'
   ],
 
-  // загрузка модели (один раз, дальше — в памяти)
+  // загрузка модели (один раз, дальше — в памяти) с прогресс-баром
   async loadModel() {
     if (this.model) return this.model;
     if (this.loading) return null;
     this.loading = true;
-    if (elStatus) elStatus.textContent = 'ЗАГРУЗКА МОДЕЛИ...';
+    this.abort = false;
+    showLoad(true);
 
     let lastErr = '';
     for (const u of this.MODEL_URLS) {
       try {
-        const m = await Vosk.createModel(u);
+        const buf = await this.fetchWithProgress(u);
+        if (this.abort) { this.loading = false; showLoad(false); return null; }
+        if (!buf) { lastErr = 'пустой ответ'; continue; }
+        setLoadText('РАСПАКОВКА МОДЕЛИ...');
+        setLoadPct(100);
+        const m = await Vosk.createModel(new Blob([buf], { type: 'application/zip' }));
         this.model = m;
         this.loading = false;
+        showLoad(false);
         return m;
       } catch (e) {
         lastErr = (e && e.message) ? e.message : String(e);
       }
     }
     this.loading = false;
+    showLoad(false);
     showErr('Не удалось загрузить модель Vosk.<br>' + lastErr);
     return null;
+  },
+
+  // скачивание с прогрессом: fetch + reader + Content-Length
+  async fetchWithProgress(url) {
+    const res = await fetch(url, { cache: 'force-cache' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const total = parseInt(res.headers.get('Content-Length') || '0', 10);
+    const reader = res.body.getReader();
+    const chunks = [];
+    let got = 0;
+    const t0 = Date.now();
+    let slow = false;
+    for (;;) {
+      if (this.abort) { try { reader.cancel(); } catch (_) {} return null; }
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      got += value.length;
+      setLoadPct(total > 0 ? Math.floor(got / total * 100) : Math.min(95, Math.floor(got / 45000000 * 100)));
+      if (!slow && Date.now() - t0 > 60000) {
+        slow = true;
+        setLoadText('ЗАГРУЗКА ИДЁТ ДОЛГО. ПОЖАЛУЙСТА, ПОДОЖДИТЕ...');
+      }
+    }
+    const out = new Uint8Array(got);
+    let off = 0;
+    for (const c of chunks) { out.set(c, off); off += c.length; }
+    return out.buffer;
   },
 
   async start() {
