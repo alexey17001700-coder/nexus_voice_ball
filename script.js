@@ -500,7 +500,7 @@ function drawCore() {
 function drawLetters() {
   if (!letters.length) return;
   const F = fontSize();
-  ctx.font = '700 ' + F + 'px "Consolas","SF Mono",ui-monospace,monospace';
+  ctx.font = '600 ' + F + 'px "Consolas","SF Mono",ui-monospace,monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
