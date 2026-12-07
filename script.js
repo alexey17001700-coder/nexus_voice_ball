@@ -10,6 +10,7 @@
 const canvas   = document.getElementById('scene');
 const ctx      = canvas.getContext('2d', { alpha: false });
 const elStart  = document.getElementById('start');
+const elTest   = document.getElementById('test');
 const elHint   = document.getElementById('hint');
 const elIdle   = document.getElementById('idle');
 const elErr    = document.getElementById('err');
