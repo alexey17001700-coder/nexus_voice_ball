@@ -46,6 +46,18 @@ function setLoadPct(p) {
 function setLoadText(t) {
   if (elLoadTitle) elLoadTitle.textContent = t;
 }
+// отладочный лог на экране — видно, на каком шаге зависает распаковка модели
+function log(msg) {
+  if (!elDebugLog) return;
+  const d = new Date();
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const ss = String(d.getSeconds()).padStart(2, '0');
+  const line = document.createElement('div');
+  line.textContent = '[' + hh + ':' + mm + ':' + ss + '] ' + msg;
+  elDebugLog.appendChild(line);
+  elDebugLog.scrollTop = elDebugLog.scrollHeight;
+}
 if (elLoadCancel) {
   elLoadCancel.addEventListener('click', () => {
     STT.abort = true;
