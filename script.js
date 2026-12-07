@@ -644,6 +644,7 @@ function frame(now) {
   S.shake *= Math.pow(0.008, dt);
 
   updateParticles(dt);
+  pumpQueue(dt);
   updateLetters(dt);
   draw();
 
