@@ -760,16 +760,12 @@ function layout() {
   }
 }
 
-// буква отжила своё — убираем её со сцены, строка пересобирается
+// буква отжила своё — она больше НЕ рисуется, но её МЕСТО в слове сохраняется.
+// Так остальные буквы и слова стоят на месте и не съезжают в освободившийся слот.
 function killLetter(l) {
   const i = letters.indexOf(l);
   if (i >= 0) letters.splice(i, 1);
-  const g = l.owner;
-  if (g) {
-    const k = g.letters.indexOf(l);
-    if (k >= 0) g.letters.splice(k, 1);
-  }
-  layout();
+  l.gone = true;   // слот остаётся в g.letters — раскладка НЕ пересчитывается
 }
 
 function updateLetters(dt) {
