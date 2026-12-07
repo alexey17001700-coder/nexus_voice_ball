@@ -201,6 +201,7 @@ const STT = {
   loading: false,
   actx: null,
   stream: null,
+  ownStream: false,   // true — поток наш, гасим его при stop(); false — чужой (поток анализатора)
   src: null,
   proc: null,
   sink: null,
