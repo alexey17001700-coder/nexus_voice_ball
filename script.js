@@ -1100,24 +1100,6 @@ function showAnswer(text, thinking) {
   elAnswer.classList.toggle('think', !!thinking);
 }
 
-// ответ печатается по буквам — только requestAnimationFrame, без setInterval
-function typeAnswer(text) {
-  if (!elAnswer) return;
-  elAnswer.classList.add('show');
-  elAnswer.classList.remove('think');
-  elAnswer.textContent = '';
-  let i = 0, acc = 0, last = performance.now();
-  function step(now) {
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now;
-    acc += dt;
-    while (acc >= 0.026 && i < text.length) { acc -= 0.026; i++; }
-    elAnswer.textContent = text.slice(0, i);
-    if (i < text.length) requestAnimationFrame(step);
-  }
-  requestAnimationFrame(step);
-}
-
 async function askBrain(phrase) {
   if (brainBusy) return;
   if (!window.Brain) return;
