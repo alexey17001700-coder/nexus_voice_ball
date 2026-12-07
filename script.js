@@ -251,7 +251,8 @@ const STT = {
         return m;
       } catch (e) {
         clearInterval(timer);
-        log('ОШИБКА: ' + ((e && e.message) ? e.message : String(e)));
+        stopMemWatch();
+        addLog('ОШИБКА: ' + ((e && e.message) ? e.message : String(e)), '', 'error');
         lastErr = (e && e.message) ? e.message : String(e);
       }
     }
