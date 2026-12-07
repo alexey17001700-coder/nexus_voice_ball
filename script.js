@@ -425,6 +425,7 @@ const STT = {
     this.paused = true;
     try { if (this.proc) this.proc.onaudioprocess = null; } catch (_) {}
     try { if (this.actx.state === 'running') this.actx.suspend(); } catch (_) {}
+    console.log('[NEXUS] AudioContext.suspend() — обработка звука остановлена');
   },
 
   // ВОЗОБНОВЛЕНИЕ: ответ получен — снова слушаем микрофон.
