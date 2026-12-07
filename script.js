@@ -488,7 +488,17 @@ function updateLetters(dt) {
     l.vr *= rotDecay;
     l.rot *= rotDecay;
 
-    l.alpha += (1 - l.alpha) * Math.min(1, dt * 3.4);
+    // ЖИЗНЬ БУКВЫ: 2–4 сек, затем плавно растворяется
+    if (!l.dying) {
+      l.life -= dt;
+      if (l.life <= 0) l.dying = true;
+    }
+    if (l.dying) {
+      l.alpha -= dt * 1.6;
+      if (l.alpha <= 0.02) { dead.push(l); continue; }
+    } else {
+      l.alpha += (1 - l.alpha) * Math.min(1, dt * 3.4);
+    }
 
     if (!l.settled) {
       const dx = l.tx - l.x, dy = l.ty - l.y;
