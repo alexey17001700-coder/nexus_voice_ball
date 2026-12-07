@@ -181,11 +181,14 @@ function initParticles() {
   PCOUNT = W < 700 ? 360 : (W < 1200 ? 520 : 660);
   P.length = 0;
   for (let i = 0; i < PCOUNT; i++) {
+    const hx = Math.random() * W;
+    const hy = Math.random() * H;
     P.push({
-      x: Math.random() * W,
-      y: Math.random() * H,
-      vx: (Math.random() - 0.5) * 70,
-      vy: (Math.random() - 0.5) * 70,
+      x: hx,
+      y: hy,
+      hx, hy,
+      vx: (Math.random() - 0.5) * 40,
+      vy: (Math.random() - 0.5) * 40,
       c: PALETTE[(Math.random() * PALETTE.length) | 0],
       ph: Math.random() * Math.PI * 2
     });
