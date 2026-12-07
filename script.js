@@ -433,6 +433,7 @@ const STT = {
     if (!this.actx || !this.paused) return;
     this.paused = false;
     try { if (this.actx.state === 'suspended') this.actx.resume(); } catch (_) {}
+    console.log('[NEXUS] AudioContext.resume() — обработка звука возобновлена');
     try {
       if (this.proc) this.proc.onaudioprocess = (e) => {
         if (this.rec) { try { this.rec.acceptWaveform(e.inputBuffer); } catch (_) {} }
