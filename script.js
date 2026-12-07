@@ -698,8 +698,8 @@ function burst(x, y) {
     const p = P[i];
     const dx = p.x - x, dy = p.y - y;
     const d = Math.sqrt(dx * dx + dy * dy) || 1;
-    if (d < 340) {
-      const f = (1 - d / 340) * 950;
+    if (d < 260) {
+      const f = (1 - d / 260) * 420;
       p.vx += (dx / d) * f;
       p.vy += (dy / d) * f;
     }
