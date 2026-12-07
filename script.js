@@ -81,28 +81,22 @@ function memNow() {
     ? Math.round(performance.memory.usedJSHeapSize / 1024 / 1024) : -1;
 }
 
-// следим за памятью каждую секунду: растёт — распаковка идёт, встала 5 сек — зависла
+// следим за распаковкой: показываем СЕКУНДЫ (честно) + память главного потока (справочно).
+// ВАЖНО: распаковка идёт в Web Worker — у него СВОЯ память, performance.memory её НЕ видит.
+// Поэтому "память не растёт" НЕ означает зависание. Ошибку даём только по реальному исключению.
 function startMemWatch() {
   stopMemWatch();
   memLast  = memNow();
   memStuck = 0;
+  let sec = 0;
   if (elTelStatus) elTelStatus.textContent = 'РАСПАКОВКА';
+  if (elTelRam) elTelRam.textContent = (memLast >= 0 ? memLast + ' МБ' : 'н/д');
   memTimer = setInterval(() => {
+    sec++;
     const mb = memNow();
     if (elTelRam) elTelRam.textContent = (mb >= 0 ? mb + ' МБ' : 'н/д');
-    if (mb < 0) return;                       // браузер не отдаёт память — не гадаем
-    if (mb > memLast) {
-      memStuck = 0;
-      memLast  = mb;
-      log('Идет распаковка... (выделено ' + mb + ' МБ)');
-    } else {
-      memStuck++;
-      if (memStuck >= 5) {
-        if (elTelStatus) elTelStatus.textContent = 'ЗАВИСЛА';
-        addLog('ОШИБКА: Распаковка остановилась. Не хватает ОЗУ или архив поврежден', '', 'error');
-        stopMemWatch();
-      }
-    }
+    if (elTelStatus) elTelStatus.textContent = 'РАСПАКОВКА ' + sec + ' сек';
+    log('Идет распаковка... (' + sec + ' сек, RAM ' + (mb >= 0 ? mb + ' МБ' : 'н/д') + ')');
   }, 1000);
 }
 
