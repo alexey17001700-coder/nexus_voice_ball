@@ -1249,10 +1249,10 @@ function setBrainUI(txt, isOn) {
 }
 if (window.Brain) {
   Brain.onState((s) => {
-    if (s === 'loading') { setBrainUI('ЗАГРУЗКА', false); if (elAi) elAi.textContent = 'ИИ: ГРУЖУ...'; }
-    else if (s.indexOf('progress:') === 0) { setBrainUI('ЗАГРУЗКА', false); }
-    else if (s.indexOf('ready:') === 0) { setBrainUI('ИИ', true); if (elAi) elAi.textContent = 'ИИ: ВКЛ'; log('Мозг: локальная модель готова'); }
-    else if (s.indexOf('fallback:') === 0) { setBrainUI('СКРИПТ', false); if (elAi) elAi.textContent = 'ИИ: ВЫКЛ'; log('Мозг: ' + s.slice(9)); }
+    if (s === 'loading') { setBrainUI('СВЯЗЬ', false); if (elAi) elAi.textContent = 'ИИ: СВЯЗЬ...'; }
+    else if (s === 'ready') { setBrainUI('API', true); if (elAi) elAi.textContent = 'ИИ: ВКЛ'; log('Мозг: API Штаба подключён'); }
+    else if (s === 'off') { setBrainUI('СКРИПТ', false); if (elAi) elAi.textContent = 'ИИ: ВЫКЛ'; log('Мозг: скриптовый режим'); }
+    else if (s.indexOf('error:') === 0) { setBrainUI('ОШИБКА', false); if (elAi) elAi.textContent = 'ИИ: ВЫКЛ'; log('Мозг ошибка: ' + s.slice(6)); showErr('API Штаба: ' + s.slice(6)); }
   });
 }
 if (elAi) {
