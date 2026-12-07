@@ -27,7 +27,7 @@ const elLoadCancel= document.getElementById('load-cancel');
 const elDebugLog  = document.getElementById('debug-log');
 
 // ВЕРСИЯ СБОРКИ — поднимай при каждой правке, чтобы видеть обновление
-const VERSION = '2.2';
+const VERSION = '2.3';
 if (elVer) elVer.textContent = 'v' + VERSION;
 const elBar    = document.getElementById('hud-bar');
 // настройки/API-ключ удалены — распознавание локальное (Vosk), ключи не нужны
