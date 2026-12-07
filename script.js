@@ -612,7 +612,12 @@ function trimEmptyTail() {
 function addWords(text, kind) {
   const parts = String(text).split(/\s+/).filter(Boolean);
   const base = words.length + dropped;
-  parts.forEach((w, i) => setWordText(base + i, w, kind));
+  const ph = (kind === 'ai') ? (++phraseSeq) : 0;   // вся фраза ответа — один номер
+  parts.forEach((w, i) => {
+    setWordText(base + i, w, kind);
+    const g = ensureWord(base + i, kind);
+    if (g && ph) g.phrase = ph;                     // помечаем слово номером фразы
+  });
   S.flash = Math.min(1, S.flash + 0.45);
   S.shake = Math.min(1, S.shake + 0.30);
 }
