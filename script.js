@@ -21,7 +21,7 @@ const elFps    = document.getElementById('hud-fps');
 const elVer    = document.getElementById('hud-ver');
 
 // ВЕРСИЯ СБОРКИ — поднимай при каждой правке, чтобы видеть обновление
-const VERSION = '1.5';
+const VERSION = '1.6';
 if (elVer) elVer.textContent = 'v' + VERSION;
 const elBar    = document.getElementById('hud-bar');
 
