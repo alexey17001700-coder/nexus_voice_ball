@@ -1005,6 +1005,49 @@ window.addEventListener('pointerdown', (e) => {
   burst(e.clientX, e.clientY);
 });
 
+/* ==================== МОЗГИ ШАРА ==================== */
+let brainBusy = false;
+
+function showAnswer(text, thinking) {
+  if (!elAnswer) return;
+  elAnswer.textContent = text;
+  elAnswer.classList.add('show');
+  elAnswer.classList.toggle('think', !!thinking);
+}
+
+// ответ печатается по буквам — только requestAnimationFrame, без setInterval
+function typeAnswer(text) {
+  if (!elAnswer) return;
+  elAnswer.classList.add('show');
+  elAnswer.classList.remove('think');
+  elAnswer.textContent = '';
+  let i = 0, acc = 0, last = performance.now();
+  function step(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    acc += dt;
+    while (acc >= 0.026 && i < text.length) { acc -= 0.026; i++; }
+    elAnswer.textContent = text.slice(0, i);
+    if (i < text.length) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+async function askBrain(phrase) {
+  if (brainBusy) return;
+  if (!window.Brain) return;
+  brainBusy = true;
+  showAnswer('ДУМАЮ...', true);
+  try {
+    const reply = await Brain.ask(phrase);
+    typeAnswer(reply);
+    S.flash = Math.min(1, S.flash + 0.35);
+  } catch (e) {
+    showAnswer('Не смог ответить.', false);
+  }
+  brainBusy = false;
+}
+
 function showErr(html) {
   elErr.innerHTML = html;
   elErr.classList.add('show');
