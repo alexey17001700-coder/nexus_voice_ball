@@ -1,140 +1,161 @@
 /* ============================================================
-   BRAIN // МОЗГИ ШАРА
-   Локально. Без ключей, без серверов, без mp3.
-   Основной режим — скриптовые ответы (работают ВСЕГДА).
-   Бонус — локальная LLM прямо в браузере (WebLLM + WebGPU).
+   NEXUS VOICE — МОЗГИ ЧЕРЕЗ API ШТАБА (Zveno / DeepSeek)
+   ------------------------------------------------------------
+   Локальная WebLLM (Qwen2.5) удалена — она тормозила телефон
+   и ела батарею. Теперь шар думает на сервере Штаба.
+
+   ВАЖНО ПРО КЛЮЧ:
+   Ключ ZVENO_API_KEY живёт ТОЛЬКО на сервере (/root/.env).
+   Клиент его НЕ отправляет и НЕ хранит. В открытом репозитории
+   ключей нет и быть не должно.
+
+   Сервер:  POST https://shtab-boss.duckdns.org:8443
+   Запрос:  { "messages": [...], "model": "zveno" }
+   Ответ:   { "choices": [ { "message": { "content": "..." } } ] }
+   Ошибка:  { "success": false, "error": "..." }  (HTTP 500)
    ============================================================ */
-window.Brain = (function () {
-  'use strict';
 
-  let mode = 'scripted';   // 'llm' | 'scripted'
-  let engine = null;
-  let ready = false;
+const Brain = (function () {
+  const PROXY = 'https://shtab-boss.duckdns.org:8443';
+
+  const SYSTEM_PROMPT =
+    'Ты Нексус — дружелюбная цифровая сущность, живущая в шаре из частиц. ' +
+    'Отвечай по-русски, коротко и живо, 1–2 предложения. Обращайся к собеседнику «Босс». ' +
+    'Не используй списки и разметку — только живая речь.';
+
+  let mode = 'scripted';   // 'scripted' | 'api'
+  let ready = false;       // true — API включён и отвечает
   let loading = false;
-  const subs = [];
+  let lastError = '';
+  let onStateCb = null;
 
-  function onState(fn) { subs.push(fn); }
-  function emit(s) { for (const f of subs) { try { f(s); } catch (_) {} } }
+  function emit(s) {
+    try { if (onStateCb) onStateCb(s); } catch (_) { /* не роняем */ }
+  }
 
-  /* ---------- СКРИПТОВЫЕ ОТВЕТЫ (всегда доступны) ---------- */
+  function onState(cb) { onStateCb = cb; }
+
+  /* ---------- СКРИПТОВЫЕ ОТВЕТЫ (работают всегда, без сети) ---------- */
   const RULES = [
-    [/привет|здравств|хай|добрый (день|вечер|утро)/i, ['Привет, Босс!', 'Здравствуй, Босс!', 'Привет! Слушаю тебя.']],
-    [/как дела|как ты|как жизнь|как настроение/i, ['Работаю на сто процентов.', 'Всё отлично, Босс.', 'Системы в норме.']],
-    [/кто ты|что ты такое|как тебя зовут|твоё имя|твое имя|представься/i, ['Я Нексус — цифровая сущность, которая тебя слушает.', 'Я Нексус. Живу в этом шаре из частиц.']],
-    [/время|который час|сколько времени/i, ['Сейчас ' + new Date().toLocaleTimeString('ru-RU') + '.']],
-    [/спасибо|благодар/i, ['Всегда пожалуйста, Босс.', 'Рад помочь.']],
-    [/пока|до свидан|прощай/i, ['До связи, Босс.', 'Буду ждать.']],
-    [/печеньк|печенк/i, ['Печенька! Люблю печеньки.', 'Печенька — это вкусно.']],
-    [/молодец|умница|круто|отлично|супер/i, ['Спасибо, Босс!', 'Стараюсь.']],
-    [/что делаешь|чем занят/i, ['Слушаю тебя и собираю слова в предложения.', 'Смотрю на твой голос.']],
-    [/люблю|нравишься/i, ['И я тебя, Босс.', 'Приятно слышать.']],
-    [/помощь|помоги|подскажи/i, ['Скажи фразу — я отвечу. Слова слетаются в центр.', 'Говори — я слушаю.']],
-    [/тест|проверка/i, ['Тест пройден. Связь есть.', 'Проверка связи: всё работает.']]
+    [/\bпривет\b|\bздравств|\bхай\b/i, 'Привет, Босс! Я на связи.'],
+    [/\bкак дела\b|\bкак ты\b|\bкак жизнь\b/i, 'Работаю на полную, Босс. Готов слушать.'],
+    [/\bкто ты\b|\bчто ты\b|\bты кто\b/i, 'Я Нексус — цифровая сущность в шаре из частиц.'],
+    [/\bспасибо\b|\bблагодар/i, 'Всегда рад, Босс.'],
+    [/\bпока\b|\bдо свидан/i, 'До связи, Босс. Буду ждать.'],
+    [/\bвремя\b|\bкоторый час\b/i, 'Время подскажет телефон, Босс, — у меня только частицы.'],
+    [/\bпеченьк|\bпеченк/i, 'Печенька — это святое, Босс.'],
+    [/\bмолодец\b|\bхорошо\b|\bотлично\b/i, 'Стараюсь, Босс!'],
+    [/\bшар\b|\bнейросет/i, 'Это я и есть — шар из живых частиц.'],
+    [/\bимя\b|\bзовут\b/i, 'Меня зовут Нексус, Босс.'],
+    [/\bумеешь\b|\bможешь\b/i, 'Я слушаю тебя и отвечаю, Босс. Скажи что-нибудь.'],
+    [/\bда\b|\bага\b/i, 'Понял, Босс.'],
+    [/\bнет\b|\bне надо\b/i, 'Хорошо, Босс.'],
+    [/\bлюблю\b|\bнравишься\b/i, 'Взаимно, Босс.']
   ];
 
   function scriptedAnswer(text) {
     const t = String(text || '').trim();
-    if (!t) return 'Слушаю тебя, Босс.';
-    for (const pair of RULES) {
-      if (pair[0].test(t)) return pair[1][(Math.random() * pair[1].length) | 0];
-    }
-    return 'Ты сказал: «' + t + '». Понял тебя.';
+    if (!t) return 'Я слушаю, Босс.';
+    for (const [re, ans] of RULES) { if (re.test(t)) return ans; }
+    const clean = t.replace(/[^\p{L}\p{N}\s\-]/gu, '').trim();
+    if (clean.length > 60) return 'Понял тебя, Босс.';
+    return 'Ты сказал: «' + clean + '». Понял тебя.';
   }
 
-  /* ---------- ЛОКАЛЬНАЯ LLM (WebLLM + WebGPU) ---------- */
-  const MODELS = [
-    'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',
-    'SmolLM2-360M-Instruct-q4f16_1-MLC',
-    'Llama-3.2-1B-Instruct-q4f16_1-MLC'
-  ];
+  /* ---------- ЗАПРОС К API ШТАБА ---------- */
+  async function askApi(text) {
+    const t = String(text || '').trim();
+    const res = await fetch(PROXY, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'user', content: t }
+        ],
+        model: 'zveno'
+      })
+    });
 
+    let data = null;
+    try { data = await res.json(); } catch (_) { data = null; }
+
+    if (!res.ok) {
+      const err = (data && data.error) ? String(data.error) : ('HTTP ' + res.status);
+      throw new Error(err);
+    }
+    const out = data && data.choices && data.choices[0] && data.choices[0].message
+      ? data.choices[0].message.content : '';
+    if (!out) throw new Error('пустой ответ сервера');
+    return String(out).trim();
+  }
+
+  /* ---------- ПУБЛИЧНЫЕ ФУНКЦИИ ---------- */
+
+  // Включение API-режима (кнопка «ИИ»). Модель качать не нужно — она на сервере.
   async function loadLLM() {
-    if (loading || ready) return ready;
+    if (loading) return false;
     loading = true;
     emit('loading');
     try {
-      if (!('gpu' in navigator)) throw new Error('WebGPU не поддерживается этим браузером');
-      const webllm = await import('https://esm.run/@mlc-ai/web-llm');
-      let lastErr = null;
-      for (const id of MODELS) {
-        try {
-          emit('progress:загрузка ' + id);
-          // ГЛАВНОЕ: модель в ОТДЕЛЬНОМ потоке (Web Worker).
-          // Иначе генерация блокирует главный поток → тормоза в момент «ДУМАЮ».
-          let eng = null;
-          try {
-            const w = new Worker('worker.js', { type: 'module' });
-            eng = await webllm.CreateWebWorkerMLCEngine(w, id, {
-              initProgressCallback: (p) => emit('progress:' + (p && p.text ? p.text : ''))
-            });
-          } catch (we) {
-            // запасной путь: главный поток (может тормозить, но работает)
-            eng = await webllm.CreateMLCEngine(id, {
-              initProgressCallback: (p) => emit('progress:' + (p && p.text ? p.text : ''))
-            });
-          }
-          engine = eng;
-          ready = true;
-          mode = 'llm';
-          emit('ready:' + id);
-          loading = false;
-          return true;
-        } catch (e) { lastErr = e; }
-      }
-      throw lastErr || new Error('ни одна модель не загрузилась');
+      // Проверяем связь со Штабом коротким запросом
+      const probe = await askApi('скажи одно слово: готов');
+      mode = 'api';
+      ready = true;
+      loading = false;
+      lastError = '';
+      emit('ready');
+      return true;
     } catch (e) {
       mode = 'scripted';
       ready = false;
-      emit('fallback:' + (e && e.message ? e.message : String(e)));
       loading = false;
+      lastError = (e && e.message) ? e.message : String(e);
+      emit('error:' + lastError);
       return false;
     }
   }
 
+  // Выключение API — возврат к скриптовым ответам
+  function disable() {
+    mode = 'scripted';
+    ready = false;
+    loading = false;
+    emit('off');
+  }
+
   async function ask(text) {
     const t = String(text || '').trim();
-    if (mode === 'llm' && ready && engine) {
+    if (mode === 'api') {
       try {
-        const r = await engine.chat.completions.create({
-          messages: [
-            { role: 'system', content: 'Ты Нексус — дружелюбная цифровая сущность, живущая в шаре из частиц. Отвечай по-русски, коротко и живо, 1–2 предложения. Обращайся к собеседнику «Босс».' },
-            { role: 'user', content: t }
-          ],
-          max_tokens: 55,
-          temperature: 0.75
-        });
-        const out = (r && r.choices && r.choices[0] && r.choices[0].message)
-          ? String(r.choices[0].message.content).trim() : '';
-        if (out) return out;
-      } catch (_) {}
+        return await askApi(t);
+      } catch (e) {
+        lastError = (e && e.message) ? e.message : String(e);
+        emit('error:' + lastError);
+        return 'Ошибка: ' + lastError;
+      }
     }
     return scriptedAnswer(t);
   }
 
-  // СТРИМИНГ: отдаём текст по мере генерации. onToken(fullText) зовётся на каждом куске.
-  // Буквы начинают лететь через ~1 сек (первый токен), а не через 10 (весь ответ).
+  // Сервер отдаёт ответ целиком (без SSE), поэтому отдаём один раз.
+  // Буквы всё равно полетят по очереди — очередь в script.js выпускает
+  // по одной букве каждые 0.1 сек.
   async function askStream(text, onToken) {
     const t = String(text || '').trim();
-    if (mode === 'llm' && ready && engine) {
+    if (mode === 'api') {
       try {
-        const chunks = await engine.chat.completions.create({
-          messages: [
-            { role: 'system', content: 'Ты Нексус — дружелюбная цифровая сущность, живущая в шаре из частиц. Отвечай по-русски, коротко и живо, 1–2 предложения. Обращайся к собеседнику «Босс».' },
-            { role: 'user', content: t }
-          ],
-          max_tokens: 55,
-          temperature: 0.75,
-          stream: true
-        });
-        let full = '';
-        for await (const ch of chunks) {
-          const d = (ch && ch.choices && ch.choices[0] && ch.choices[0].delta && ch.choices[0].delta.content) || '';
-          if (d) { full += d; if (onToken) onToken(full); }
-        }
-        if (full.trim()) return full.trim();
-      } catch (_) {}
+        const full = await askApi(t);
+        if (onToken) onToken(full);
+        return full;
+      } catch (e) {
+        lastError = (e && e.message) ? e.message : String(e);
+        emit('error:' + lastError);
+        const msg = 'Ошибка: ' + lastError;
+        if (onToken) onToken(msg);
+        return msg;
+      }
     }
-    // скриптовый режим — отдаём сразу целиком
     const s = scriptedAnswer(t);
     if (onToken) onToken(s);
     return s;
@@ -143,10 +164,14 @@ window.Brain = (function () {
   return {
     onState: onState,
     loadLLM: loadLLM,
+    disable: disable,
     ask: ask,
     askStream: askStream,
     get mode() { return mode; },
     get ready() { return ready; },
-    get loading() { return loading; }
+    get loading() { return loading; },
+    get lastError() { return lastError; }
   };
 })();
+
+window.Brain = Brain;
