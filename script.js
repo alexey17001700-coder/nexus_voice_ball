@@ -736,13 +736,16 @@ function layout() {
     const offs = [];
     let x = 0, y = 0, spanW = 0;
     for (const g of arr) {
-      const wid = g.letters.length * adv;
+      // ФИНАЛЬНАЯ ширина слова (по target), а не по текущим буквам —
+      // иначе якорь фиксируется на неполной фразе и блок уезжает за экран
+      const wid = g.target.length * adv;
       if (x > 0 && x + spaceW + wid > maxW) { x = 0; y += lineH; }
       if (x > 0) x += spaceW;
       for (const l of g.letters) {
         offs.push({ l, dx: x + adv / 2, dy: y });
         x += adv;
       }
+      x += (g.target.length - g.letters.length) * adv;   // место под будущие буквы
       if (x > spanW) spanW = x;
     }
 
