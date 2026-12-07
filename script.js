@@ -244,7 +244,7 @@ const words   = [];   // группы-слова
 const MAX_LINES = 5;
 
 function fontSize() {
-  return Math.max(20, Math.min(58, Math.min(W / 15, H / 11)));
+  return Math.max(15, Math.min(36, Math.min(W / 24, H / 17)));
 }
 
 function edgePoint() {
