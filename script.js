@@ -302,9 +302,17 @@ const STT = {
     this.actx = new AC({ sampleRate: 16000 });
     if (this.actx.state === 'suspended') await this.actx.resume();
 
-    this.stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true }
-    });
+    // ОДИН микрофон: если анализатор уже захватил поток — переиспользуем его.
+    // Два getUserMedia параллельно конфликтуют на Android и жгут батарею.
+    if (Audio.stream && Audio.stream.active) {
+      this.stream = Audio.stream;
+      this.ownStream = false;
+    } else {
+      this.stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true }
+      });
+      this.ownStream = true;
+    }
     this.src = this.actx.createMediaStreamSource(this.stream);
 
     // 2. Распознаватель Vosk (16 кГц)
