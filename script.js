@@ -534,13 +534,15 @@ let sessionBase = 0;  // абсолютный индекс первого сло
 const letterQueueStep = 0.10;   // сек между буквами (эффект живой печати)
 let queueTimer = 0;
 
-function ensureWord(absI) {
+function ensureWord(absI, kind) {
   const rel = absI - dropped;
   if (rel < 0) return null;
   while (words.length <= rel) {
-    words.push({ text: '', target: '', letters: [], settled: false, shown: 0 });
+    words.push({ text: '', target: '', letters: [], settled: false, shown: 0, kind: 'user' });
   }
-  return words[rel];
+  const g = words[rel];
+  if (kind) g.kind = kind;
+  return g;
 }
 
 // приводит слово к тексту: недостающие буквы ставит в очередь,
