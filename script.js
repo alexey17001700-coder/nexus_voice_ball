@@ -319,18 +319,25 @@ const STT = {
     }
     this.src = this.actx.createMediaStreamSource(this.stream);
 
+    // 1.1. УСИЛЕНИЕ: телефонный микрофон тихий — Vosk «не расслышит» слабый сигнал.
+    // GainNode ×2 поднимает уровень до распознавателя (на выход не идёт — sink = 0).
+    this.gain = this.actx.createGain();
+    this.gain.gain.value = 2.0;
+
     // 2. Распознаватель Vosk (16 кГц)
     this.rec = new model.KaldiRecognizer(16000);
     this.base = words.length + dropped;
     this.rec.on('result', (m) => this.onFinal(m));
     this.rec.on('partialresult', (m) => this.onPartial(m));
 
-    // 3. Захват PCM — ScriptProcessor: просто, надёжно, без внешних модулей
-    this.proc = this.actx.createScriptProcessor(4096, 1, 1);
+    // 3. Захват PCM — ScriptProcessor: просто, надёжно, без внешних модулей.
+    // 2048 вместо 4096: при 16 кГц это 128 мс на чанк — буквы появляются быстрее.
+    this.proc = this.actx.createScriptProcessor(2048, 1, 1);
     this.proc.onaudioprocess = (e) => {
       if (this.rec) { try { this.rec.acceptWaveform(e.inputBuffer); } catch (_) {} }
     };
-    this.src.connect(this.proc);
+    this.src.connect(this.gain);
+    this.gain.connect(this.proc);
     this.sink = this.actx.createGain();
     this.sink.gain.value = 0;
     this.proc.connect(this.sink);
