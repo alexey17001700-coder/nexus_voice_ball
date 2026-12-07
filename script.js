@@ -1258,13 +1258,19 @@ if (window.Brain) {
 if (elAi) {
   elAi.addEventListener('click', async () => {
     if (!window.Brain) { showErr('Модуль brain.js не загрузился'); return; }
-    if (Brain.ready) { showAnswer('Мозг уже работает на локальной ИИ.', false); return; }
+    if (Brain.ready) {   // уже включено — выключаем
+      Brain.disable();
+      setBrainUI('СКРИПТ', false);
+      elAi.textContent = 'ИИ: ВЫКЛ';
+      showAnswer('Мозг выключен — работаю на скриптах.', false);
+      return;
+    }
     elAi.disabled = true;
-    elAi.textContent = 'ИИ: ГРУЖУ...';
+    elAi.textContent = 'ИИ: СВЯЗЬ...';
     const ok = await Brain.loadLLM();
     elAi.disabled = false;
     elAi.textContent = ok ? 'ИИ: ВКЛ' : 'ИИ: ВЫКЛ';
-    if (!ok) showAnswer('Локальная ИИ не запустилась — работаю на скриптах.', false);
+    if (!ok) showAnswer('API Штаба не ответил — работаю на скриптах.', false);
   });
 }
 
