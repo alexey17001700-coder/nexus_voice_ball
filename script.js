@@ -206,35 +206,41 @@ function updateParticles(dt) {
   const damp = Math.pow(0.30, dt);
   const now = performance.now() * 0.001;
 
+  // ОПТИМИЗАЦИЯ: вся тригонометрия считается ОДИН раз на кадр (было — на каждую частицу).
+  // Фаза каждой частицы разворачивается через предрассчитанные cph/sph:
+  //   cos(a+ph) = cos(a)*cph - sin(a)*sph
+  const w1c = Math.cos(now * 0.7),  w1s = Math.sin(now * 0.7);
+  const w2c = Math.cos(now * 0.91), w2s = Math.sin(now * 0.91);
+  const spc = Math.cos(now * 0.5),  sps = Math.sin(now * 0.5);
+
+  const maxR = Math.min(W, H) * 0.33;
+  const push = lvl * 210 * dt;
+
   for (let i = 0; i < P.length; i++) {
     const p = P[i];
 
     // 1. ПРУЖИНА К ДОМАШНЕЙ ТОЧКЕ — упругое возвращение на место
-    let dx = p.hx - p.x, dy = p.hy - p.y;
+    const dx = p.hx - p.x, dy = p.hy - p.y;
     const d = Math.sqrt(dx * dx + dy * dy) || 1;
-    const nx = dx / d, ny = dy / d;
-    const pull = 62 + d * 6.0;          // ОЧЕНЬ жёсткая пружина: шар держит форму
-    p.vx += nx * pull * dt;
-    p.vy += ny * pull * dt;
+    const inv = 1 / d;
+    const pull = 62 + d * 6.0;          // жёсткая пружина: шар держит форму
+    p.vx += dx * inv * pull * dt;
+    p.vy += dy * inv * pull * dt;
 
-    // 2. ЛОКАЛЬНОЕ БЛУЖДАНИЕ — каждая точка дышит у себя, а не стоит
-    const t = now * 0.7 + p.ph;
-    p.vx += Math.cos(t) * 11 * dt;
-    p.vy += Math.sin(t * 1.3) * 11 * dt;
+    // 2. ЛОКАЛЬНОЕ БЛУЖДАНИЕ — без trig на частицу (разложение фазы)
+    p.vx += (w1c * p.cph - w1s * p.sph) * 11 * dt;
+    p.vy += (w2c * p.cph - w2s * p.sph) * 11 * dt;
 
-    // 2.5 ВИХРЬ — хаотичное, но НАПРАВЛЕННОЕ вращение вокруг центра
+    // 2.5 ВИХРЬ — направленное вращение вокруг центра
     const rx = p.x - cx, ry = p.y - cy;
     const rd = Math.sqrt(rx * rx + ry * ry) || 1;
-    const spin = 24 + 14 * Math.sin(now * 0.5 + p.ph);
+    const spin = 24 + 14 * (spc * p.sph + sps * p.cph);
     p.vx += (-ry / rd) * spin * dt;
     p.vy += ( rx / rd) * spin * dt;
 
-    // 3. ГОЛОС — лёгкое ДЫХАНИЕ, а не взрыв
-    let ex = p.x - cx, ey = p.y - cy;
-    const ed = Math.sqrt(ex * ex + ey * ey) || 1;
-    const push = lvl * 210 * dt;
-    p.vx += (ex / ed) * push;
-    p.vy += (ey / ed) * push;
+    // 3. ГОЛОС — лёгкое ДЫХАНИЕ (rd уже посчитан — лишний sqrt убран)
+    p.vx += (rx / rd) * push;
+    p.vy += (ry / rd) * push;
 
     p.vx *= damp;
     p.vy *= damp;
@@ -243,8 +249,7 @@ function updateParticles(dt) {
     p.y += p.vy * dt;
 
     // 4. ОГРАНИЧИТЕЛЬ ОТ ЦЕНТРА — облако держит форму шара (мягкий, без рывков)
-    const maxR = Math.min(W, H) * 0.33;
-    let ox = p.x - cx, oy = p.y - cy;
+    const ox = p.x - cx, oy = p.y - cy;
     const od = Math.sqrt(ox * ox + oy * oy) || 1;
     if (od > maxR) {
       const back = Math.min(700, ((od - maxR) / maxR) * 950);
