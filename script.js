@@ -197,23 +197,23 @@ function updateParticles(dt) {
   for (let i = 0; i < P.length; i++) {
     const p = P[i];
 
-    // 1. ВОЗВРАТ К СВОЕЙ ДОМАШНЕЙ ТОЧКЕ — чем дальше ушла, тем сильнее тянет
+    // 1. ПРУЖИНА К ДОМАШНЕЙ ТОЧКЕ — упругое возвращение на место
     let dx = p.hx - p.x, dy = p.hy - p.y;
     const d = Math.sqrt(dx * dx + dy * dy) || 1;
     const nx = dx / d, ny = dy / d;
-    const pull = 10 + Math.min(140, d * 2.0);
+    const pull = 26 + d * 3.4;          // жёсткая пружина: отлетела — вернулась
     p.vx += nx * pull * dt;
     p.vy += ny * pull * dt;
 
-    // 2. ЛОКАЛЬНОЕ БЛУЖДАНИЕ — каждая точка живёт у себя, а не стоит
+    // 2. ЛОКАЛЬНОЕ БЛУЖДАНИЕ — каждая точка дышит у себя, а не стоит
     const t = now * 0.7 + p.ph;
-    p.vx += Math.cos(t) * 15 * dt;
-    p.vy += Math.sin(t * 1.3) * 15 * dt;
+    p.vx += Math.cos(t) * 11 * dt;
+    p.vy += Math.sin(t * 1.3) * 11 * dt;
 
-    // 3. ГОЛОС РАСТАЛКИВАЕТ от центра экрана
+    // 3. ГОЛОС — лёгкое ДЫХАНИЕ, а не взрыв
     let ex = p.x - cx, ey = p.y - cy;
     const ed = Math.sqrt(ex * ex + ey * ey) || 1;
-    const push = lvl * 900 * dt;
+    const push = lvl * 210 * dt;
     p.vx += (ex / ed) * push;
     p.vy += (ey / ed) * push;
 
@@ -222,6 +222,16 @@ function updateParticles(dt) {
 
     p.x += p.vx * dt;
     p.y += p.vy * dt;
+
+    // 4. ОГРАНИЧИТЕЛЬ ОТ ЦЕНТРА — облако держит форму шара (мягкий, без рывков)
+    const maxR = Math.min(W, H) * 0.46;
+    let ox = p.x - cx, oy = p.y - cy;
+    const od = Math.sqrt(ox * ox + oy * oy) || 1;
+    if (od > maxR) {
+      const back = Math.min(700, ((od - maxR) / maxR) * 950);
+      p.vx -= (ox / od) * back * dt;
+      p.vy -= (oy / od) * back * dt;
+    }
 
     // МЯГКИЙ ОТСКОК ОТ СТЕН — за экран не улетают
     if (p.x < 0)      { p.x = 0; p.vx =  Math.abs(p.vx) * 0.75; }
