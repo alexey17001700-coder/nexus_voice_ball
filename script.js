@@ -199,27 +199,30 @@ function updateParticles(dt) {
   const cx = W * 0.5, cy = H * 0.5;
   const lvl = S.level;
   const damp = Math.pow(0.30, dt);
+  const now = performance.now() * 0.001;
 
   for (let i = 0; i < P.length; i++) {
     const p = P[i];
-    let dx = p.x - cx, dy = p.y - cy;
-    let d = Math.sqrt(dx * dx + dy * dy) || 1;
+
+    // 1. ВОЗВРАТ К СВОЕЙ ДОМАШНЕЙ ТОЧКЕ — чем дальше ушла, тем сильнее тянет
+    let dx = p.hx - p.x, dy = p.hy - p.y;
+    const d = Math.sqrt(dx * dx + dy * dy) || 1;
     const nx = dx / d, ny = dy / d;
+    const pull = 10 + Math.min(140, d * 2.0);
+    p.vx += nx * pull * dt;
+    p.vy += ny * pull * dt;
 
-    // голос расталкивает облако наружу
-    const push = lvl * 1500 * dt;
-    p.vx += nx * push;
-    p.vy += ny * push;
+    // 2. ЛОКАЛЬНОЕ БЛУЖДАНИЕ — каждая точка живёт у себя, а не стоит
+    const t = now * 0.7 + p.ph;
+    p.vx += Math.cos(t) * 15 * dt;
+    p.vy += Math.sin(t * 1.3) * 15 * dt;
 
-    // вихрь — облако живёт, а не стоит
-    p.vx += -ny * 30 * dt;
-    p.vy +=  nx * 30 * dt;
-
-    // притяжение к центру: обычное + усиленное, если частица ушла слишком далеко
-    const maxR = Math.min(W, H) * 0.42;
-    const pull = d > maxR ? 95 : 26;
-    p.vx -= nx * pull * dt;
-    p.vy -= ny * pull * dt;
+    // 3. ГОЛОС РАСТАЛКИВАЕТ от центра экрана
+    let ex = p.x - cx, ey = p.y - cy;
+    const ed = Math.sqrt(ex * ex + ey * ey) || 1;
+    const push = lvl * 900 * dt;
+    p.vx += (ex / ed) * push;
+    p.vy += (ey / ed) * push;
 
     p.vx *= damp;
     p.vy *= damp;
@@ -227,7 +230,7 @@ function updateParticles(dt) {
     p.x += p.vx * dt;
     p.y += p.vy * dt;
 
-    // ОТСКОК ОТ СТЕН — частицы не улетают за границы экрана
+    // МЯГКИЙ ОТСКОК ОТ СТЕН — за экран не улетают
     if (p.x < 0)      { p.x = 0; p.vx =  Math.abs(p.vx) * 0.75; }
     else if (p.x > W) { p.x = W; p.vx = -Math.abs(p.vx) * 0.75; }
     if (p.y < 0)      { p.y = 0; p.vy =  Math.abs(p.vy) * 0.75; }
