@@ -158,6 +158,7 @@ const Audio = {
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true }
     });
+    this.stream = stream;   // ОДИН микрофон на всё приложение — STT переиспользует этот поток
 
     const src = this.ctx.createMediaStreamSource(stream);
     this.analyser = this.ctx.createAnalyser();
