@@ -640,23 +640,44 @@ function showErr(html) {
   setTimeout(() => elErr.classList.remove('show'), 7000);
 }
 
+// кнопка НЕ исчезает — меняет текст и состояние
+function setMicUI(on) {
+  S.listening = on;
+  elStart.classList.toggle('on', on);
+  elStart.querySelector('.start-txt').textContent = on ? 'ОСТАНОВИТЬ СЛУХ' : 'АКТИВИРОВАТЬ СЛУХ';
+  elStart.querySelector('.start-ico').textContent = on ? '■' : '◉';
+  elStatus.textContent = on ? 'ОНЛАЙН' : 'ОФФЛАЙН';
+  elStatus.classList.toggle('off', !on);
+  elStatus.classList.toggle('on', on);
+  elHint.classList.toggle('gone', on);
+}
+
 elStart.addEventListener('click', async () => {
+  // повторное нажатие — выключаем микрофон
+  if (S.listening) {
+    Speech.stop();
+    setMicUI(false);
+    S.flash = Math.min(1, S.flash + 0.45);
+    return;
+  }
+
   elStart.disabled = true;
   try {
     await Audio.start();
     Speech.start();
-    S.listening = true;
-    elStatus.textContent = 'ОНЛАЙН';
-    elStatus.classList.remove('off');
-    elStatus.classList.add('on');
-    elStart.classList.add('gone');
-    elHint.classList.add('gone');
+    setMicUI(true);
     S.flash = 1;
     S.shake = 0.8;
   } catch (err) {
-    elStart.disabled = false;
     showErr('Не удалось получить доступ к микрофону.<br>' + (err && err.message ? err.message : ''));
   }
+  elStart.disabled = false;
+});
+
+// ТЕСТ — принудительно выпускает слово, чтобы проверить сборку букв
+elTest.addEventListener('click', () => {
+  const demo = ['ПРИВЕТ', 'БОСС', 'НЕЙРОСЕТЬ', 'СЛЫШУ', 'ТЕБЯ', 'НЕКСУС'];
+  addWord(demo[(Math.random() * demo.length) | 0]);
 });
 
 /* ==================== СТАРТ ==================== */
