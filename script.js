@@ -251,8 +251,8 @@ function fontSize() {
 }
 
 function edgePoint() {
-  // буква рождается в случайной точке экрана — там, где живут нейроны
-  return { x: W * (0.06 + Math.random() * 0.88), y: H * (0.06 + Math.random() * 0.88) };
+  // буква рождается в ЛЮБОЙ случайной точке экрана — хаотично, как нейрон
+  return { x: W * (0.03 + Math.random() * 0.94), y: H * (0.03 + Math.random() * 0.94) };
 }
 
 function spawnLetter(ch) {
