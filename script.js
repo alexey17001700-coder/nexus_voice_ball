@@ -301,6 +301,10 @@ const STT = {
     const AC = window.AudioContext || window.webkitAudioContext;
     this.actx = new AC({ sampleRate: 16000 });
     if (this.actx.state === 'suspended') await this.actx.resume();
+    // Safari часто игнорирует 16000 Гц. Vosk ресемплит AudioBuffer сам, но предупредим честно.
+    if (this.actx.sampleRate !== 16000) {
+      log('ВНИМАНИЕ: браузер дал ' + this.actx.sampleRate + ' Гц вместо 16000 — Vosk ресемплит сам');
+    }
 
     // ОДИН микрофон: если анализатор уже захватил поток — переиспользуем его.
     // Два getUserMedia параллельно конфликтуют на Android и жгут батарею.
