@@ -1047,6 +1047,16 @@ elTest.addEventListener('click', () => {
   addWords(demo[(Math.random() * demo.length) | 0]);
 });
 
+// ШУМОДАВ — переключатель подавления шума (включи, если вокруг шумно)
+const elNs = document.getElementById('ns');
+if (elNs) {
+  elNs.addEventListener('click', () => {
+    NOISE_SUPPRESS = !NOISE_SUPPRESS;
+    elNs.textContent = 'ШУМОДАВ: ' + (NOISE_SUPPRESS ? 'ВКЛ' : 'ВЫКЛ');
+    log('Шумодав: ' + (NOISE_SUPPRESS ? 'ВКЛ' : 'ВЫКЛ') + ' — перезапусти слух, чтобы применить');
+  });
+}
+
 /* ==================== СТАРТ ==================== */
 resize();
 initParticles();
