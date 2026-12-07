@@ -415,6 +415,27 @@ const STT = {
     if (this.stream && this.ownStream) { try { this.stream.getTracks().forEach((t) => t.stop()); } catch (_) {} }
     this.stream = null;
     if (this.actx) { try { this.actx.close(); } catch (_) {} this.actx = null; }
+  },
+
+  // ПАУЗА на время «ДУМАЮ»: Vosk молотит тишину и жрёт CPU, AudioContext крутится впустую.
+  // Гасим обработку звука и усыпляем контекст — главный поток свободен для анимации.
+  pause() {
+    if (!this.actx || this.paused) return;
+    this.paused = true;
+    try { if (this.proc) this.proc.onaudioprocess = null; } catch (_) {}
+    try { if (this.actx.state === 'running') this.actx.suspend(); } catch (_) {}
+  },
+
+  // ВОЗОБНОВЛЕНИЕ: ответ получен — снова слушаем микрофон.
+  resume() {
+    if (!this.actx || !this.paused) return;
+    this.paused = false;
+    try { if (this.actx.state === 'suspended') this.actx.resume(); } catch (_) {}
+    try {
+      if (this.proc) this.proc.onaudioprocess = (e) => {
+        if (this.rec) { try { this.rec.acceptWaveform(e.inputBuffer); } catch (_) {} }
+      };
+    } catch (_) {}
   }
 };
 
