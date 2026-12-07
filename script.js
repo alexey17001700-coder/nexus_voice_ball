@@ -157,7 +157,7 @@ const Audio = {
     if (this.ctx.state === 'suspended') await this.ctx.resume();
 
     const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true }
+      audio: { echoCancellation: true, noiseSuppression: NOISE_SUPPRESS, autoGainControl: true }
     });
     this.stream = stream;   // ОДИН микрофон на всё приложение — STT переиспользует этот поток
 
