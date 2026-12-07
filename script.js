@@ -19,12 +19,40 @@ const elLevel  = document.getElementById('hud-level');
 const elWords  = document.getElementById('hud-words');
 const elFps    = document.getElementById('hud-fps');
 const elVer    = document.getElementById('hud-ver');
+const elLoad      = document.getElementById('load');
+const elLoadFill  = document.getElementById('load-fill');
+const elLoadPct   = document.getElementById('load-pct');
+const elLoadTitle = document.getElementById('load-title');
+const elLoadCancel= document.getElementById('load-cancel');
 
 // ВЕРСИЯ СБОРКИ — поднимай при каждой правке, чтобы видеть обновление
-const VERSION = '1.9';
+const VERSION = '2.0';
 if (elVer) elVer.textContent = 'v' + VERSION;
 const elBar    = document.getElementById('hud-bar');
 // настройки/API-ключ удалены — распознавание локальное (Vosk), ключи не нужны
+
+/* ==================== ПРОГРЕСС ЗАГРУЗКИ МОДЕЛИ ==================== */
+function showLoad(on) {
+  if (!elLoad) return;
+  elLoad.classList.toggle('show', !!on);
+  if (on) { setLoadPct(0); setLoadText('ЗАГРУЗКА МОДЕЛИ VOSK...'); }
+}
+function setLoadPct(p) {
+  const v = Math.max(0, Math.min(100, p | 0));
+  if (elLoadFill) elLoadFill.style.width = v + '%';
+  if (elLoadPct) elLoadPct.textContent = v + '%';
+}
+function setLoadText(t) {
+  if (elLoadTitle) elLoadTitle.textContent = t;
+}
+if (elLoadCancel) {
+  elLoadCancel.addEventListener('click', () => {
+    STT.abort = true;
+    STT.loading = false;
+    showLoad(false);
+    showErr('Загрузка модели отменена.');
+  });
+}
 
 /* ==================== РАЗМЕРЫ ==================== */
 let W = 0, H = 0, DPR = 1;
