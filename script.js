@@ -32,10 +32,37 @@ const elBrain     = document.getElementById('hud-brain');
 const elAi        = document.getElementById('ai');
 
 // ВЕРСИЯ СБОРКИ — поднимай при каждой правке, чтобы видеть обновление
-const VERSION = '3.1';
+const VERSION = '3.2';
 let NOISE_SUPPRESS = false;   // переключатель шумодава (кнопка ШУМОДАВ)
 if (elVer) elVer.textContent = 'v' + VERSION;
 const elBar    = document.getElementById('hud-bar');
+
+/* ==================== АВТООБНОВЛЕНИЕ (ОБХОД КЭША) ==================== */
+// Проблема: GitHub Pages + CDN кэшируют index.html и script.js — версия "залипает".
+// Решение: тянем version.json с меткой времени (cache:no-store). Если на сервере
+// версия новее — перезагружаем страницу с ?u=<время>, это заставляет браузер
+// скачать свежий index.html, а тот подтянет свежий script.js.
+let updateChecked = false;
+async function checkUpdate() {
+  if (updateChecked) return;
+  updateChecked = true;
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const d = await r.json();
+    if (d && d.version && d.version !== VERSION) {
+      if (elVer) elVer.textContent = 'v' + VERSION + ' → v' + d.version;
+      const u = new URL(location.href);
+      u.searchParams.set('u', Date.now().toString());
+      location.replace(u.toString());
+    }
+  } catch (_) { /* нет сети — молча пропускаем */ }
+}
+checkUpdate();
+// при возврате на вкладку — проверяем снова (вдруг вышло обновление)
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') { updateChecked = false; checkUpdate(); }
+});
 // настройки/API-ключ удалены — распознавание локальное (Vosk), ключи не нужны
 
 /* ==================== ПРОГРЕСС ЗАГРУЗКИ МОДЕЛИ ==================== */
