@@ -605,10 +605,10 @@ function trimEmptyTail() {
 }
 
 // принудительный выпуск слова (кнопка ТЕСТ)
-function addWords(text) {
+function addWords(text, kind) {
   const parts = String(text).split(/\s+/).filter(Boolean);
   const base = words.length + dropped;
-  parts.forEach((w, i) => setWordText(base + i, w));
+  parts.forEach((w, i) => setWordText(base + i, w, kind));
   S.flash = Math.min(1, S.flash + 0.45);
   S.shake = Math.min(1, S.shake + 0.30);
 }
