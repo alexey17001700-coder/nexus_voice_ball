@@ -314,7 +314,7 @@ const STT = {
       this.ownStream = false;
     } else {
       this.stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true }
+        audio: { echoCancellation: true, noiseSuppression: NOISE_SUPPRESS, autoGainControl: true }
       });
       this.ownStream = true;
     }
