@@ -88,7 +88,7 @@ window.Brain = (function () {
             { role: 'system', content: 'Ты Нексус — дружелюбная цифровая сущность, живущая в шаре из частиц. Отвечай по-русски, коротко и живо, 1–2 предложения. Обращайся к собеседнику «Босс».' },
             { role: 'user', content: t }
           ],
-          max_tokens: 90,
+          max_tokens: 55,
           temperature: 0.75
         });
         const out = (r && r.choices && r.choices[0] && r.choices[0].message)
