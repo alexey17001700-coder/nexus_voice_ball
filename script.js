@@ -658,26 +658,43 @@ function layout() {
     if (lines.length <= MAX_LINES || words.length <= 1) break;
     removeOldestWord();
   }
-  if (!lines.length) return;
-
   const F = fontSize();
   const adv = F * 0.84;
   const lineH = F * 1.34;
-  const totalH = lines.length * lineH;
-  const startY = H * 0.5 - totalH / 2 + lineH / 2;
 
-  lines.forEach((ln, li) => {
-    let x = W * 0.5 - ln.width / 2;
-    const y = startY + li * lineH;
-    ln.items.forEach((tk, ti) => {
-      if (ti > 0) x += tk.space;
-      for (const l of tk.w.letters) {
-        l.tx = x + adv / 2;
-        l.ty = y;
-        x += adv;
-      }
+  // слова Босса — ровными строками в центре
+  if (lines.length) {
+    const totalH = lines.length * lineH;
+    const startY = H * 0.5 - totalH / 2 + lineH / 2;
+    lines.forEach((ln, li) => {
+      let x = W * 0.5 - ln.width / 2;
+      const y = startY + li * lineH;
+      ln.items.forEach((tk, ti) => {
+        if (ti > 0) x += tk.space;
+        for (const l of tk.w.letters) {
+          l.tx = x + adv / 2;
+          l.ty = y;
+          x += adv;
+        }
+      });
     });
-  });
+  }
+
+  // ответы шара — каждое слово в своём случайном месте экрана
+  for (const g of words) {
+    if (g.kind !== 'ai' || !g.letters.length) continue;
+    if (g.ax === undefined) {
+      g.ax = W * (0.16 + Math.random() * 0.68);
+      g.ay = H * (0.16 + Math.random() * 0.68);
+    }
+    const wid = g.letters.length * adv;
+    let x = Math.max(10, Math.min(W - wid - 10, g.ax - wid / 2));
+    for (const l of g.letters) {
+      l.tx = x + adv / 2;
+      l.ty = g.ay;
+      x += adv;
+    }
+  }
 }
 
 // буква отжила своё — убираем её со сцены, строка пересобирается
