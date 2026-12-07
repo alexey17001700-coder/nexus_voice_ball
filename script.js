@@ -166,8 +166,8 @@ const Speech = {
 
 /* ==================== ЧАСТИЦЫ (НЕЙРОСЕТЬ) ==================== */
 const P = [];
-const LINK = 118;
-let PCOUNT = 620;
+const LINK = 75;          // ОПТИМИЗАЦИЯ: 118 → 75 (линии только между близкими точками)
+let PCOUNT = 300;
 
 const PALETTE = ['#7df9ff', '#00e5ff', '#ff2bd6', '#b6ff3d', '#8b5cff', '#ffffff'];
 
