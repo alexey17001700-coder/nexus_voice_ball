@@ -1123,27 +1123,58 @@ function showAnswer(text, thinking) {
   elAnswer.classList.toggle('think', !!thinking);
 }
 
+/* ---- СТРИМИНГ ОТВЕТА: буквы летят по мере генерации, а не через 10 сек ---- */
+let aiStreamBase = 0;
+let aiStreamPh = 0;
+
+function aiStreamStart() {
+  aiStreamBase = words.length + dropped;   // фиксированная база для всей фразы
+  aiStreamPh = ++phraseSeq;                // вся фраза — один номер (для раскладки блоком)
+}
+
+// fullText — ВЕСЬ накопленный текст. Слова обновляются на месте (setWordText идемпотентна).
+function aiStreamPush(fullText) {
+  const parts = String(fullText || '').split(/\s+/).filter(Boolean);
+  for (let i = 0; i < parts.length; i++) {
+    setWordText(aiStreamBase + i, parts[i], 'ai');
+    const g = ensureWord(aiStreamBase + i, 'ai');
+    if (g) g.phrase = aiStreamPh;
+  }
+}
+
 async function askBrain(phrase) {
   if (brainBusy) return;
   if (!window.Brain) return;
   brainBusy = true;
   showAnswer('ДУМАЮ...', true);
   // ПАУЗА: пока мозг думает — Vosk молотит тишину и жрёт CPU. Стоп.
-  try { STT.pause(); } catch (_) {}
+  try { STT.pause(); console.log('[NEXUS] STT.pause() — Vosk остановлен на время ответа'); } catch (_) {}
   const t0 = performance.now();
+  let firstMs = 0;
+  let got = false;
+  aiStreamStart();
   try {
-    const reply = await Brain.ask(phrase);
+    const reply = await Brain.askStream(phrase, (full) => {
+      if (!got) {
+        got = true;
+        firstMs = Math.round(performance.now() - t0);
+        if (elAnswer) elAnswer.classList.remove('show');   // гасим «ДУМАЮ» на первом токене
+        console.log('[NEXUS] первый токен через ' + firstMs + ' мс');
+      }
+      aiStreamPush(full);   // буквы летят СРАЗУ, по мере генерации
+    });
     const ms = Math.round(performance.now() - t0);
-    if (elBrainMs) elBrainMs.textContent = ms + ' мс';
-    // ответ шара собирается ТАК ЖЕ, как слова Босса — буквами в центре, но оранжевым
-    if (elAnswer) elAnswer.classList.remove('show');
-    addWords(reply, 'ai');
+    if (elBrainMs) elBrainMs.textContent = ms + ' мс · 1-й ' + (firstMs || ms) + ' мс';
+    if (!got) {   // стрима не было — выводим целиком
+      if (elAnswer) elAnswer.classList.remove('show');
+      aiStreamPush(reply);
+    }
     S.flash = Math.min(1, S.flash + 0.35);
   } catch (e) {
     showAnswer('Не смог ответить.', false);
   }
   // ВОЗОБНОВЛЕНИЕ: ответ получен — снова слушаем микрофон.
-  try { STT.resume(); } catch (_) {}
+  try { STT.resume(); console.log('[NEXUS] STT.resume() — Vosk снова слушает'); } catch (_) {}
   brainBusy = false;
 }
 
