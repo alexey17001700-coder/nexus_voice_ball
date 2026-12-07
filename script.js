@@ -497,10 +497,12 @@ const grid = new Map();
 function drawLinks() {
   grid.clear();
   const cell = LINK;
+  const inv = 1 / cell;
 
   for (let i = 0; i < P.length; i++) {
     const p = P[i];
-    const key = Math.floor(p.x / cell) + ',' + Math.floor(p.y / cell);
+    // ОПТИМИЗАЦИЯ: числовой ключ вместо строки (было — тысячи строк на кадр → GC-тормоза)
+    const key = ((p.x * inv) | 0) * 4096 + ((p.y * inv) | 0);
     let a = grid.get(key);
     if (!a) { a = []; grid.set(key, a); }
     a.push(i);
@@ -508,14 +510,17 @@ function drawLinks() {
 
   const b0 = [], b1 = [], b2 = [], b3 = [];
   const L2 = LINK * LINK;
+  const MAXLINKS = 3200;   // ОПТИМИЗАЦИЯ: жёсткий потолок линий — гарантия 60 FPS
+  let linkCount = 0;
 
+  outer:
   for (let i = 0; i < P.length; i++) {
     const p = P[i];
-    const gx = Math.floor(p.x / cell), gy = Math.floor(p.y / cell);
+    const gx = (p.x * inv) | 0, gy = (p.y * inv) | 0;
 
     for (let ox = -1; ox <= 1; ox++) {
       for (let oy = -1; oy <= 1; oy++) {
-        const arr = grid.get((gx + ox) + ',' + (gy + oy));
+        const arr = grid.get((gx + ox) * 4096 + (gy + oy));
         if (!arr) continue;
         for (let k = 0; k < arr.length; k++) {
           const j = arr[k];
@@ -524,9 +529,10 @@ function drawLinks() {
           const dx = p.x - q.x, dy = p.y - q.y;
           const d2 = dx * dx + dy * dy;
           if (d2 > L2) continue;
-          const t = 1 - Math.sqrt(d2) / LINK;
+          const t = 1 - d2 / L2;   // ОПТИМИЗАЦИЯ: без sqrt — квадратичное затухание
           const bucket = t > 0.75 ? b3 : t > 0.5 ? b2 : t > 0.25 ? b1 : b0;
           bucket.push(p.x, p.y, q.x, q.y);
+          if (++linkCount >= MAXLINKS) break outer;
         }
       }
     }
