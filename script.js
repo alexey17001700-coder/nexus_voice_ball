@@ -1263,7 +1263,11 @@ elStart.addEventListener('click', async () => {
   elStart.disabled = true;
   try {
     await Audio.start();
-    await STT.start();
+    if (STT_ENGINE === 'phone') {
+      if (!PhoneSTT.start()) { elStart.disabled = false; return; }
+    } else {
+      await STT.start();
+    }
     setMicUI(true);
     S.flash = 1;
     S.shake = 0.8;
