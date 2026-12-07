@@ -107,36 +107,57 @@ const Audio = {
   }
 };
 
-/* ==================== РАСПОЗНАВАНИЕ РЕЧИ (YANDEX SPEECHKIT) ==================== */
+/* ==================== РАСПОЗНАВАНИЕ РЕЧИ (VOSK — ЛОКАЛЬНО, БЕЗ КЛЮЧЕЙ) ==================== */
 const STT = {
-  ws: null,
   want: false,
-  key: '',
+  model: null,
+  rec: null,
+  loading: false,
   actx: null,
   stream: null,
   src: null,
-  node: null,
+  proc: null,
   sink: null,
-  buf: [],
   base: 0,          // абсолютный индекс первого слова текущей сессии
-  CHUNK: 1600,      // 1600 сэмплов @16 кГц = 100 мс на чанк
 
-  getKey() {
-    try { return localStorage.getItem('yc_api_key') || ''; } catch (_) { return ''; }
-  },
-  setKey(k) {
-    try { localStorage.setItem('yc_api_key', k); } catch (_) {}
+  // Модель тянется напрямую из интернета в браузер и кэшируется (в репозитории её нет)
+  MODEL_URLS: [
+    'https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip'
+  ],
+
+  // загрузка модели (один раз, дальше — в памяти)
+  async loadModel() {
+    if (this.model) return this.model;
+    if (this.loading) return null;
+    this.loading = true;
+    if (elStatus) elStatus.textContent = 'ЗАГРУЗКА МОДЕЛИ...';
+
+    let lastErr = '';
+    for (const u of this.MODEL_URLS) {
+      try {
+        const m = await Vosk.createModel(u);
+        this.model = m;
+        this.loading = false;
+        return m;
+      } catch (e) {
+        lastErr = (e && e.message) ? e.message : String(e);
+      }
+    }
+    this.loading = false;
+    showErr('Не удалось загрузить модель Vosk.<br>' + lastErr);
+    return null;
   },
 
   async start() {
-    const key = this.getKey();
-    if (!key) {
-      showErr('Требуется API-ключ Яндекса.<br>Нажми ⚙ и вставь ключ.');
-      openSettings();
+    if (typeof Vosk === 'undefined') {
+      showErr('Библиотека Vosk не загрузилась.<br>Проверь интернет и обнови страницу.');
       return;
     }
-    this.key = key;
     this.want = true;
+    S.interim = '';
+
+    const model = await this.loadModel();
+    if (!model || !this.want) return;
 
     // 1. Микрофон → PCM 16 кГц моно. noiseSuppression ВЫКЛ — он съедает тихий голос
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -148,24 +169,26 @@ const STT = {
     });
     this.src = this.actx.createMediaStreamSource(this.stream);
 
-    // 2. Захват PCM в ОТДЕЛЬНОМ потоке (AudioWorklet) — главный поток не грузится, FPS цел
-    const code = "class PCMTap extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c){const s=new Float32Array(c.length);s.set(c);this.port.postMessage(s,[s.buffer]);}return true;}}registerProcessor('pcm-tap',PCMTap);";
-    const url = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
-    await this.actx.audioWorklet.addModule(url);
-    URL.revokeObjectURL(url);
+    // 2. Распознаватель Vosk (16 кГц)
+    this.rec = new model.KaldiRecognizer(16000);
+    this.base = words.length + dropped;
+    this.rec.on('result', (m) => this.onFinal(m));
+    this.rec.on('partialresult', (m) => this.onPartial(m));
 
-    this.node = new AudioWorkletNode(this.actx, 'pcm-tap');
-    this.node.port.onmessage = (e) => this.onPcm(e.data);
-    this.src.connect(this.node);
-    // узел обязан быть подключён к выходу, иначе Chrome может не тянуть граф
+    // 3. Захват PCM — ScriptProcessor: просто, надёжно, без внешних модулей
+    this.proc = this.actx.createScriptProcessor(4096, 1, 1);
+    this.proc.onaudioprocess = (e) => {
+      if (this.rec) { try { this.rec.acceptWaveform(e.inputBuffer); } catch (_) {} }
+    };
+    this.src.connect(this.proc);
     this.sink = this.actx.createGain();
     this.sink.gain.value = 0;
-    this.node.connect(this.sink);
+    this.proc.connect(this.sink);
     this.sink.connect(this.actx.destination);
 
-    // 3. WebSocket к Yandex SpeechKit Streaming
-    this.openWS();
-    S.interim = '';
+    elStatus.textContent = 'ОНЛАЙН';
+    elStatus.classList.remove('off');
+    elStatus.classList.add('on');
   },
 
   openWS() {
