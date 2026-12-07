@@ -889,6 +889,32 @@ function showErr(html) {
   setTimeout(() => elErr.classList.remove('show'), 7000);
 }
 
+/* ==================== НАСТРОЙКИ (API-КЛЮЧ) ==================== */
+function openSettings() {
+  if (!elModal) return;
+  elKey.value = STT.getKey();
+  elModal.classList.add('show');
+}
+function closeSettings() {
+  if (elModal) elModal.classList.remove('show');
+}
+function refreshKeyBanner() {
+  if (!elNeed) return;
+  elNeed.classList.toggle('show', !STT.getKey());
+}
+if (elCfg) elCfg.addEventListener('click', openSettings);
+const elCfgSave = document.getElementById('cfg-save');
+const elCfgCancel = document.getElementById('cfg-cancel');
+if (elCfgSave) elCfgSave.addEventListener('click', () => {
+  STT.setKey(elKey.value.trim());
+  closeSettings();
+  refreshKeyBanner();
+  S.flash = Math.min(1, S.flash + 0.5);
+  showErr('Ключ сохранён. Нажми «АКТИВИРОВАТЬ СЛУХ».');
+});
+if (elCfgCancel) elCfgCancel.addEventListener('click', closeSettings);
+if (elModal) elModal.addEventListener('click', (e) => { if (e.target === elModal) closeSettings(); });
+
 // кнопка НЕ исчезает — меняет текст и состояние
 function setMicUI(on) {
   S.listening = on;
