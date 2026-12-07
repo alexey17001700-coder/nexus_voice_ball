@@ -145,6 +145,8 @@ const Speech = {
     };
 
     rec.onend = () => {
+      // новая сессия распознавания — слова продолжаем с нового места
+      sessionBase = words.length + dropped;
       if (this.want) { try { rec.start(); } catch (_) {} }
     };
 
