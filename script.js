@@ -709,7 +709,8 @@ function burst(x, y) {
 }
 
 window.addEventListener('pointerdown', (e) => {
-  if (e.target === elStart) return;
+  // кнопки НЕ должны рождать взрыв — иначе частицы разлетаются по всему экрану
+  if (e.target && e.target.closest && e.target.closest('button')) return;
   burst(e.clientX, e.clientY);
 });
 
