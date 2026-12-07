@@ -237,7 +237,7 @@ function updateParticles(dt) {
     p.y += p.vy * dt;
 
     // 4. ОГРАНИЧИТЕЛЬ ОТ ЦЕНТРА — облако держит форму шара (мягкий, без рывков)
-    const maxR = Math.min(W, H) * 0.40;
+    const maxR = Math.min(W, H) * 0.33;
     let ox = p.x - cx, oy = p.y - cy;
     const od = Math.sqrt(ox * ox + oy * oy) || 1;
     if (od > maxR) {
