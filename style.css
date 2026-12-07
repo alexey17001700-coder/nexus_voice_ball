@@ -305,9 +305,12 @@ body{
 }
 .hint.gone{opacity:0}
 
-/* ===== КНОПКА ТЕСТ ===== */
-.test{
+/* ===== КНОПКИ СВЕРХУ СПРАВА ===== */
+.topbtns{
   position:fixed; top:14px; right:14px; z-index:40;
+  display:flex; flex-direction:column; gap:8px; align-items:flex-end;
+}
+.test{
   padding:9px 16px; border-radius:10px; cursor:pointer;
   font:600 11px/1 ui-monospace,Menlo,Consolas,monospace;
   letter-spacing:.16em; color:#b6ff3d;
