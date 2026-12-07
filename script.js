@@ -33,7 +33,7 @@ const elBrain     = document.getElementById('hud-brain');
 const elAi        = document.getElementById('ai');
 
 // ВЕРСИЯ СБОРКИ — поднимай при каждой правке, чтобы видеть обновление
-const VERSION = '4.7';
+const VERSION = '4.8';
 let NOISE_SUPPRESS = false;   // переключатель шумодава (кнопка ШУМОДАВ)
 let STT_ENGINE = 'phone';     // 'phone' — распознавание телефона (Web Speech), 'vosk' — локальная модель
 if (elVer) elVer.textContent = 'v' + VERSION;
