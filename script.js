@@ -1127,8 +1127,13 @@ async function askBrain(phrase) {
   if (!window.Brain) return;
   brainBusy = true;
   showAnswer('ДУМАЮ...', true);
+  // ПАУЗА: пока мозг думает — Vosk молотит тишину и жрёт CPU. Стоп.
+  try { STT.pause(); } catch (_) {}
+  const t0 = performance.now();
   try {
     const reply = await Brain.ask(phrase);
+    const ms = Math.round(performance.now() - t0);
+    if (elBrainMs) elBrainMs.textContent = ms + ' мс';
     // ответ шара собирается ТАК ЖЕ, как слова Босса — буквами в центре, но оранжевым
     if (elAnswer) elAnswer.classList.remove('show');
     addWords(reply, 'ai');
@@ -1136,6 +1141,8 @@ async function askBrain(phrase) {
   } catch (e) {
     showAnswer('Не смог ответить.', false);
   }
+  // ВОЗОБНОВЛЕНИЕ: ответ получен — снова слушаем микрофон.
+  try { STT.resume(); } catch (_) {}
   brainBusy = false;
 }
 
