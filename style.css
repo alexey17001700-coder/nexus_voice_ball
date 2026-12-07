@@ -353,6 +353,17 @@ body{
 }
 .err.show{display:block;animation:hudIn .4s ease both}
 
+/* ===== ЗАГРУЗКА МОДЕЛИ (прогресс-бар) ===== */
+.load{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(3,5,10,.82);backdrop-filter:blur(6px)}
+.load.show{display:flex;animation:hudIn .3s ease both}
+.load-box{width:min(86vw,420px);padding:26px 24px;border:1px solid rgba(0,255,200,.35);border-radius:14px;background:rgba(6,12,20,.92);box-shadow:0 0 40px rgba(0,255,200,.18);text-align:center}
+.load-title{font-size:13px;letter-spacing:.14em;color:#8ffbe0;margin-bottom:16px;text-transform:uppercase;line-height:1.5}
+.load-bar{height:8px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;margin-bottom:10px}
+.load-bar i{display:block;height:100%;width:0%;border-radius:6px;background:linear-gradient(90deg,#00ffc8,#7a5cff,#ff2d95);transition:width .18s linear;box-shadow:0 0 14px rgba(0,255,200,.6)}
+.load-pct{font-size:20px;font-weight:600;color:#eafcff;letter-spacing:.06em;margin-bottom:18px}
+.load-cancel{padding:10px 22px;border:1px solid rgba(255,45,149,.5);border-radius:10px;background:rgba(255,45,149,.1);color:#ff8fc4;font-size:12px;letter-spacing:.12em;cursor:pointer}
+.load-cancel:active{transform:scale(.96)}
+
 /* ===== МОБИЛЬНЫЙ ===== */
 @media (max-width:640px){
   .hud{min-width:0;padding:10px 12px;font-size:10px;top:10px;left:10px}
