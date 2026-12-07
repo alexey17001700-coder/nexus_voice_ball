@@ -25,6 +25,8 @@ const elLoadPct   = document.getElementById('load-pct');
 const elLoadTitle = document.getElementById('load-title');
 const elLoadCancel= document.getElementById('load-cancel');
 const elDebugLog  = document.getElementById('debug-log');
+const elTelRam    = document.getElementById('tel-ram');
+const elTelStatus = document.getElementById('tel-status');
 
 // ВЕРСИЯ СБОРКИ — поднимай при каждой правке, чтобы видеть обновление
 const VERSION = '2.3';
