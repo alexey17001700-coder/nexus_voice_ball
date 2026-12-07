@@ -506,7 +506,7 @@ function edgePoint() {
   return { x: W * (0.03 + Math.random() * 0.94), y: H * (0.03 + Math.random() * 0.94) };
 }
 
-function spawnLetter(ch) {
+function spawnLetter(ch, kind) {
   const e = edgePoint();
   const dx = W * 0.5 - e.x, dy = H * 0.5 - e.y;
   const d = Math.sqrt(dx * dx + dy * dy) || 1;
