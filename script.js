@@ -161,12 +161,13 @@ const STT = {
     let lastErr = '';
     for (const u of this.MODEL_URLS) {
       try {
-        const buf = await this.fetchWithProgress(u);
+        // 1. Качаем файл отдельным fetch — только ради прогресс-бара (кладём в кэш браузера)
+        await this.fetchWithProgress(u);
         if (this.abort) { this.loading = false; showLoad(false); return null; }
-        if (!buf) { lastErr = 'пустой ответ'; continue; }
+        // 2. createModel принимает ТОЛЬКО строку-URL — файл уже в кэше, скачается мгновенно
         setLoadText('РАСПАКОВКА МОДЕЛИ...');
         setLoadPct(100);
-        const m = await Vosk.createModel(new Blob([buf], { type: 'application/zip' }));
+        const m = await Vosk.createModel(u);
         this.model = m;
         this.loading = false;
         showLoad(false);
