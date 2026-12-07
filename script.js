@@ -263,28 +263,87 @@ function spawnLetter(ch) {
   };
 }
 
-function addWords(text) {
-  const parts = String(text).split(/\s+/).filter(Boolean);
-  for (const w of parts) addWord(w);
+let dropped = 0;      // сколько слов убрано с начала (переполнение строк)
+let sessionBase = 0;  // абсолютный индекс первого слова текущей сессии распознавания
+
+// --- очередь букв: появляются ПО ОДНОЙ, в порядке слышания ---
+const letterQueueStep = 0.07;   // сек между буквами
+let queueTimer = 0;
+
+function ensureWord(absI) {
+  const rel = absI - dropped;
+  if (rel < 0) return null;
+  while (words.length <= rel) {
+    words.push({ text: '', target: '', letters: [], settled: false, shown: 0 });
+  }
+  return words[rel];
 }
 
-function addWord(raw) {
-  const clean = raw.replace(/[^\p{L}\p{N}\-]/gu, '').toUpperCase();
-  if (!clean) return;
+// приводит слово к тексту: недостающие буквы ставит в очередь,
+// уже показанные — исправляет, лишние — убирает
+function setWordText(absI, raw) {
+  const clean = String(raw).replace(/[^\p{L}\p{N}\-]/gu, '').toUpperCase();
+  const g = ensureWord(absI);
+  if (!g || g.target === clean) return;
 
-  const group = { text: clean, letters: [], settled: false };
-  for (const ch of clean) {
-    const l = spawnLetter(ch);
-    group.letters.push(l);
-    letters.push(l);
+  g.target = clean;
+  g.text = clean;
+  g.settled = false;
+
+  // ИСПРАВЛЕНИЕ: распознавание уточнило слово — меняем букву на месте
+  for (let k = 0; k < g.letters.length; k++) {
+    if (k < clean.length && g.letters[k].ch !== clean[k]) {
+      g.letters[k].ch = clean[k];
+      g.letters[k].alpha = 0.15;   // короткая вспышка — видно, что буква исправилась
+    }
   }
-  words.push(group);
 
+  // слово укоротилось — лишние буквы убираем
+  while (g.letters.length > clean.length) {
+    const l = g.letters.pop();
+    const idx = letters.indexOf(l);
+    if (idx >= 0) letters.splice(idx, 1);
+  }
+
+  g.shown = Math.min(g.shown, g.letters.length);
   layout();
+}
 
-  S.flash = Math.min(1, S.flash + 0.85);
-  S.shake = Math.min(1, S.shake + 0.65);
-  S.interim = '';
+// буквы сыплются строго по одной, в порядке слышания
+function pumpQueue(dt) {
+  queueTimer -= dt;
+  if (queueTimer > 0) return;
+  queueTimer = letterQueueStep;
+
+  for (const g of words) {
+    if (g.shown < g.target.length) {
+      const l = spawnLetter(g.target[g.shown]);
+      g.letters.push(l);
+      letters.push(l);
+      g.shown++;
+      layout();
+      S.flash = Math.min(1, S.flash + 0.12);
+      return;   // ровно одна буква за шаг
+    }
+  }
+}
+
+// пустые хвостовые группы — убираем
+function trimEmptyTail() {
+  while (words.length) {
+    const g = words[words.length - 1];
+    if (g.target === '' && g.letters.length === 0) words.pop();
+    else break;
+  }
+}
+
+// принудительный выпуск слова (кнопка ТЕСТ)
+function addWords(text) {
+  const parts = String(text).split(/\s+/).filter(Boolean);
+  const base = words.length + dropped;
+  parts.forEach((w, i) => setWordText(base + i, w));
+  S.flash = Math.min(1, S.flash + 0.45);
+  S.shake = Math.min(1, S.shake + 0.30);
 }
 
 function removeOldestWord() {
