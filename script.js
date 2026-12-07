@@ -237,11 +237,14 @@ const STT = {
         setLoadText('РАСПАКОВКА МОДЕЛИ...');
         setLoadPct(100);
         log('1. Начинаю распаковку...');
-        let seconds = 0;
-        timer = setInterval(() => { seconds++; log('...идет распаковка (сек: ' + seconds + ')'); }, 1000);
+        startMemWatch();
         const m = await Vosk.createModel(u);
-        clearInterval(timer);
-        log('2. УСПЕХ: модель загружена за ' + seconds + ' сек.');
+        stopMemWatch();
+        log('2. УСПЕХ: модель загружена.');
+        // ошибки воркера распаковки — ловим и показываем
+        if (m && m.worker) {
+          m.worker.onerror = (e) => addLog('ОШИБКА WORKER', (e && e.message) ? e.message : String(e), 'error');
+        }
         this.model = m;
         this.loading = false;
         showLoad(false);
