@@ -547,9 +547,9 @@ function ensureWord(absI, kind) {
 
 // приводит слово к тексту: недостающие буквы ставит в очередь,
 // уже показанные — исправляет, лишние — убирает
-function setWordText(absI, raw) {
+function setWordText(absI, raw, kind) {
   const clean = String(raw).replace(/[^\p{L}\p{N}\-]/gu, '').toUpperCase();
-  const g = ensureWord(absI);
+  const g = ensureWord(absI, kind);
   if (!g || g.target === clean) return;
 
   g.target = clean;
