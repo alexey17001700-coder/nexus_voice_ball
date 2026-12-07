@@ -148,7 +148,6 @@ body{
   background:var(--glass);
   border:1px solid rgba(0,229,255,.30);
   border-radius:3px;
-  backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
   cursor:pointer;
   transition:transform .18s ease, box-shadow .18s ease, color .18s ease;
 }
