@@ -159,6 +159,13 @@ const Speech = {
     this.rec = rec;
     this.want = true;
     try { rec.start(); } catch (_) {}
+  },
+
+  // выключение микрофона
+  stop() {
+    this.want = false;
+    if (this.rec) { try { this.rec.stop(); } catch (_) {} }
+    S.interim = '';
   }
 };
 
