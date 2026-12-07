@@ -399,7 +399,7 @@ let PCOUNT = 300;
 const PALETTE = ['#7df9ff', '#00e5ff', '#ff2bd6', '#b6ff3d', '#8b5cff', '#ffffff'];
 
 function initParticles() {
-  PCOUNT = W < 700 ? 250 : (W < 1200 ? 300 : 340);   // ОПТИМИЗАЦИЯ: меньше точек — выше FPS
+  PCOUNT = W < 700 ? 170 : (W < 1200 ? 210 : 250);   // ОПТИМИЗАЦИЯ FPS: 250/300/340 → 170/210/250
   P.length = 0;
   const cx = W * 0.5, cy = H * 0.5;
   const R = Math.min(W, H) * 0.32;   // радиус шара
