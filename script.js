@@ -887,7 +887,6 @@ elTest.addEventListener('click', () => {
 /* ==================== СТАРТ ==================== */
 resize();
 initParticles();
-refreshKeyBanner();
 requestAnimationFrame(frame);
 
 })();
