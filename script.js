@@ -872,9 +872,10 @@ function drawLetters() {
     ctx.rotate(l.rot);
     // ОПТИМИЗАЦИЯ: shadowBlur (самая тяжёлая функция Canvas) заменён на
     // двухпроходное свечение через 'lighter' — выглядит так же, работает в разы быстрее.
+    const ai = l.kind === 'ai';
     ctx.globalAlpha = l.alpha * 0.32;
     ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = l.settled ? '#00e5ff' : '#ff2bd6';
+    ctx.fillStyle = ai ? (l.settled ? '#ffb300' : '#ff6a00') : (l.settled ? '#00e5ff' : '#ff2bd6');
     ctx.save();
     ctx.scale(1.45, 1.45);
     ctx.fillText(l.ch, 0, 0);
