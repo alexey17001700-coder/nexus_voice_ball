@@ -1226,7 +1226,7 @@ async function askBrain(phrase) {
     showAnswer('Не смог ответить.', false);
   }
   // ВОЗОБНОВЛЕНИЕ: ответ получен — снова слушаем микрофон.
-  try { STT.resume(); console.log('[NEXUS] STT.resume() — Vosk снова слушает'); } catch (_) {}
+  try { sttResume(); console.log('[NEXUS] STT.resume() — распознавание возобновлено'); } catch (_) {}
   brainBusy = false;
 }
 
