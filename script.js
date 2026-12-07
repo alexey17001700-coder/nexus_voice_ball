@@ -698,10 +698,12 @@ function layout() {
   const adv = F * 0.84;
   const lineH = F * 1.34;
 
-  // слова Босса — ровными строками в центре
+  // слова Босса — ровными строками в НИЖНЕЙ зоне (ответы шара — в верхней)
   if (lines.length) {
     const totalH = lines.length * lineH;
-    const startY = H * 0.5 - totalH / 2 + lineH / 2;
+    const bottom = H * 0.80;                            // нижняя граница блока
+    let startY = bottom - totalH + lineH / 2;           // первая строка
+    startY = Math.max(H * 0.50, startY);                // не выше середины
     lines.forEach((ln, li) => {
       let x = W * 0.5 - ln.width / 2;
       const y = startY + li * lineH;
