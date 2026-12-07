@@ -1044,7 +1044,9 @@ async function askBrain(phrase) {
   showAnswer('ДУМАЮ...', true);
   try {
     const reply = await Brain.ask(phrase);
-    typeAnswer(reply);
+    // ответ шара собирается ТАК ЖЕ, как слова Босса — буквами в центре, но оранжевым
+    if (elAnswer) elAnswer.classList.remove('show');
+    addWords(reply, 'ai');
     S.flash = Math.min(1, S.flash + 0.35);
   } catch (e) {
     showAnswer('Не смог ответить.', false);
