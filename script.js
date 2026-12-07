@@ -145,9 +145,9 @@ const STT = {
   sink: null,
   base: 0,          // абсолютный индекс первого слова текущей сессии
 
-  // Модель тянется напрямую из интернета в браузер и кэшируется (в репозитории её нет)
+  // Модель лежит в репозитории (models/vosk-ru.tar.gz) — грузим с GitHub Pages, CORS открыт
   MODEL_URLS: [
-    'https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip'
+    'models/vosk-ru.tar.gz'
   ],
 
   // загрузка модели (один раз, дальше — в памяти) с прогресс-баром
