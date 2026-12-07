@@ -68,6 +68,7 @@ const Brain = (function () {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         messages: [
+          { role: 'system', content: SHORT_PROMPT },
           { role: 'user', content: t }
         ],
         model: 'zveno'
