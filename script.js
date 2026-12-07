@@ -239,9 +239,9 @@ const STT = {
         // 2. createModel принимает ТОЛЬКО строку-URL — файл уже в кэше, скачается мгновенно
         setLoadText('РАСПАКОВКА МОДЕЛИ...');
         setLoadPct(100);
-        log('1. Начинаю распаковку...');
+        log('1. Начинаю распаковку (в Web Worker)...');
         startMemWatch();
-        const m = await Vosk.createModel(u);
+        const m = await Vosk.createModel(abs);
         stopMemWatch();
         log('2. УСПЕХ: модель загружена.');
         // ошибки воркера распаковки — ловим и показываем
