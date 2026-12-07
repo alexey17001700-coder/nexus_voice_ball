@@ -53,20 +53,14 @@ body{
 }
 
 .grain{
-  position:fixed;inset:-50%;z-index:3;pointer-events:none;opacity:.05;
+  position:fixed;inset:0;z-index:3;pointer-events:none;opacity:.05;
   background-image:
     radial-gradient(circle at 20% 30%, #fff 0 1px, transparent 1px),
     radial-gradient(circle at 70% 60%, #fff 0 1px, transparent 1px),
     radial-gradient(circle at 45% 85%, #fff 0 1px, transparent 1px);
   background-size:7px 7px, 11px 11px, 13px 13px;
-  animation:grainMove .6s steps(3) infinite;
 }
-@keyframes grainMove{
-  0%{transform:translate(0,0)}
-  33%{transform:translate(-2px,1px)}
-  66%{transform:translate(1px,-2px)}
-  100%{transform:translate(0,0)}
-}
+/* ОПТИМИЗАЦИЯ FPS: анимация зерна (слой 2x2 экрана) убрана — грузила композитор */
 
 /* ===== HUD ===== */
 .hud{
