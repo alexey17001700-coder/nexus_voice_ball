@@ -561,12 +561,20 @@ function drawLinks() {
 function drawParticles() {
   ctx.globalCompositeOperation = 'lighter';
   const lvl = S.level;
-  for (let i = 0; i < P.length; i++) {
-    const p = P[i];
-    const s = 1.1 + lvl * 2.4 + Math.sin(S.t * 3 + p.ph) * 0.35;
-    ctx.fillStyle = p.c;
-    ctx.globalAlpha = 0.55 + lvl * 0.45;
-    ctx.fillRect(p.x - s * 0.5, p.y - s * 0.5, s, s);
+  // ОПТИМИЗАЦИЯ: одна тригонометрия на кадр + группировка по цвету (6 заливок вместо 340)
+  const ct = Math.cos(S.t * 3), st = Math.sin(S.t * 3);
+  const base = 1.1 + lvl * 2.4;
+  ctx.globalAlpha = 0.55 + lvl * 0.45;
+  for (let c = 0; c < PALETTE.length; c++) {
+    ctx.fillStyle = PALETTE[c];
+    ctx.beginPath();
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i];
+      if (p.ci !== c) continue;
+      const s = base + (st * p.cph + ct * p.sph) * 0.35;
+      ctx.rect(p.x - s * 0.5, p.y - s * 0.5, s, s);
+    }
+    ctx.fill();
   }
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
