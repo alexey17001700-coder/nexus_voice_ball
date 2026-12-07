@@ -733,7 +733,7 @@ elStart.addEventListener('click', async () => {
 // ТЕСТ — принудительно выпускает слово, чтобы проверить сборку букв
 elTest.addEventListener('click', () => {
   const demo = ['ПРИВЕТ', 'БОСС', 'НЕЙРОСЕТЬ', 'СЛЫШУ', 'ТЕБЯ', 'НЕКСУС'];
-  addWord(demo[(Math.random() * demo.length) | 0]);
+  addWords(demo[(Math.random() * demo.length) | 0]);
 });
 
 /* ==================== СТАРТ ==================== */
