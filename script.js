@@ -521,6 +521,7 @@ function spawnLetter(ch, kind) {
     vr: (Math.random() - 0.5) * 2.2,
     alpha: 0,
     settled: false,
+    kind: kind || 'user',          // 'user' — слова Босса, 'ai' — ответ шара
     life: 2 + Math.random() * 2,   // буква живёт 2–4 сек, потом тает
     dying: false
   };
