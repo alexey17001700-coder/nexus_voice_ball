@@ -18,6 +18,7 @@ const elStatus = document.getElementById('hud-status');
 const elLevel  = document.getElementById('hud-level');
 const elWords  = document.getElementById('hud-words');
 const elFps    = document.getElementById('hud-fps');
+const elBrainMs = document.getElementById('hud-brainms');
 const elVer    = document.getElementById('hud-ver');
 const elLoad      = document.getElementById('load');
 const elLoadFill  = document.getElementById('load-fill');
