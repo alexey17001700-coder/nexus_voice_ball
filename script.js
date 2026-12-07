@@ -349,6 +349,7 @@ function addWords(text) {
 function removeOldestWord() {
   const w = words.shift();
   if (!w) return;
+  dropped++;
   for (const l of w.letters) {
     const i = letters.indexOf(l);
     if (i >= 0) letters.splice(i, 1);
