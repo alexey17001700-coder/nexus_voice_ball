@@ -508,6 +508,9 @@ function updateLetters(dt) {
     }
   }
 
+  // отжившие буквы убираем со сцены
+  if (dead.length) { for (const l of dead) killLetter(l); }
+
   // слово собралось → вспышка
   for (let i = 0; i < words.length; i++) {
     const w = words[i];
