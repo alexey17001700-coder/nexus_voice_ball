@@ -410,6 +410,8 @@ body{
 /* ФОТО: одно изображение на всё окно (Викисклад) */
 .holo-photo{width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .holo-photo img{width:100%;height:100%;object-fit:cover;border-radius:8px;display:block}
+.holo-video{width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.holo-video .holo-frame{width:100%;height:100%;border:0}
 .holo-win.no-bar{border-radius:14px}
 .holo-win.no-bar .holo-body{border-radius:14px;overflow:hidden}
 
