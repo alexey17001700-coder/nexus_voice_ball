@@ -165,6 +165,7 @@ window.NexusWindows = (function () {
       applyRect(win, rects[i]);
       if (b.city) loadWeather(win, b.city);
       if (b.wikiQuery) loadWikiImage(win, b.wikiQuery);
+      if (b.videoQuery) loadVideo(win, b.videoQuery);
     });
   }
 
