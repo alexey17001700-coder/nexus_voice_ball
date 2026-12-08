@@ -266,12 +266,21 @@ window.NexusWindows = (function () {
         '<button class="hp-btn hp-dl" title="Скачать">⬇</button>' +
       '</div>';
 
-    const full = box.querySelector('.hp-full');
+    const full = document.createElement('div');
+    full.className = 'hp-full';
+    full.innerHTML = '<img src="' + img.full + '" alt="' + esc(q) + '">' +
+      '<button class="hp-close" title="Закрыть">✕</button>';
+    document.body.appendChild(full);
+    const obs = new MutationObserver(() => {
+      if (!win.el.isConnected) { full.remove(); obs.disconnect(); }
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+
     const open = () => full.classList.add('on');
     const close = () => full.classList.remove('on');
     box.querySelector('.hp-img').addEventListener('click', open);
     box.querySelector('.hp-open').addEventListener('click', open);
-    box.querySelector('.hp-close').addEventListener('click', close);
+    full.querySelector('.hp-close').addEventListener('click', close);
     full.addEventListener('click', (e) => { if (e.target === full) close(); });
 
     box.querySelector('.hp-dl').addEventListener('click', async () => {
