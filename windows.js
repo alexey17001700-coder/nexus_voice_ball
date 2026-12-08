@@ -203,15 +203,31 @@ window.NexusWindows = (function () {
     return '<iframe class="holo-frame" src="' + src + '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen frameborder="0"></iframe>';
   }
 
-  function imagesHTML(q, n) {
-    n = Math.max(1, Math.min(parseInt(n, 10) || 3, 9));
-    const qq = encodeURIComponent(q || 'nature');
-    let cells = '';
-    for (let i = 0; i < n; i++) {
-      const src = 'https://loremflickr.com/600/400/' + qq + '?lock=' + (i + 1);
-      cells += '<div class="holo-img"><img src="' + src + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'https://placehold.co/600x400/000000/00e5ff?text=Нет+фото\'"></div>';
-    }
-    return '<div class="holo-grid">' + cells + '</div>';
+  // Викисклад (Wikimedia Commons) — открытый API, не блокируется в РФ
+  async function fetchWikiImage(query) {
+    const url = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=' +
+      encodeURIComponent(query) + '&gsrnamespace=6&prop=imageinfo&iiprop=url&format=json&gsrlimit=1&origin=*';
+    const r = await fetch(url, { cache: 'no-store' });
+    const d = await r.json();
+    const pages = (d && d.query && d.query.pages) || {};
+    const first = Object.keys(pages).map((k) => pages[k])[0];
+    const info = first && first.imageinfo && first.imageinfo[0];
+    return (info && info.url) || null;
+  }
+
+  function imagesHTML(q) {
+    return '<div class="holo-photo"><div class="hw-load">🖼 ЗАГРУЗКА ФОТО…</div></div>';
+  }
+
+  async function loadWikiImage(win, query) {
+    const box = win.el.querySelector('.holo-photo');
+    if (!box) return;
+    const q = String(query || '').trim() || 'nature';
+    let src = null;
+    try { src = await fetchWikiImage(q); } catch (_) { src = null; }
+    if (!src) src = 'https://placehold.co/600x400/000000/00e5ff?text=Фото+не+найдено';
+    box.innerHTML = '<img src="' + src + '" alt="' + esc(q) + '" ' +
+      'onerror="this.onerror=null;this.src=\'https://placehold.co/600x400/000000/00e5ff?text=Фото+не+найдено\'">';
   }
 
   function weatherHTML(city) {
