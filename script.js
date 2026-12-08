@@ -519,6 +519,77 @@ const PhoneSTT = {
   resume() { this.paused = false; if (this.want && this.rec) { try { this.rec.start(); } catch (_) {} } }
 };
 
+/* ==================== РАСПОЗНАВАНИЕ «ОБЛАКО» (Web Speech API, сервер браузера) ====================
+   Третий режим кнопки РАСП. Требует интернет. interimResults=true — слова летят в шар на лету. */
+const CloudSTT = {
+  want: false,
+  paused: false,
+  rec: null,
+  base: 0,
+
+  start() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      showErr('ОБЛАКО: браузер не поддерживает Web Speech API.<br>Открой в Chrome или Safari.');
+      return false;
+    }
+    this.want = true;
+    this.paused = false;
+    this.base = words.length + dropped;
+    S.interim = '';
+    const rec = new SR();
+    rec.lang = 'ru-RU';
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    rec.onresult = (e) => this.onResult(e);
+    rec.onerror = (e) => {
+      const code = (e && e.error) ? e.error : 'unknown';
+      showErr('ОБЛАКО ошибка: ' + code);
+      log('Облако ошибка: ' + code);
+      if (code === 'not-allowed' || code === 'service-not-allowed') this.want = false;
+    };
+    rec.onend = () => { if (this.want && !this.paused) { try { rec.start(); } catch (_) {} } };
+    this.rec = rec;
+    try { rec.start(); } catch (_) {}
+    elStatus.textContent = 'ОНЛАЙН';
+    elStatus.classList.remove('off');
+    elStatus.classList.add('on');
+    return true;
+  },
+
+  onResult(e) {
+    let finalText = '', interim = '';
+    for (let i = 0; i < e.results.length; i++) {
+      const r = e.results[i];
+      const txt = r[0] ? r[0].transcript : '';
+      if (r.isFinal) finalText += txt + ' ';
+      else interim += txt + ' ';
+    }
+    const fin = finalText.trim().split(/\s+/).filter(Boolean);
+    const ip = interim.trim().split(/\s+/).filter(Boolean);
+    const list = fin.concat(ip.slice(0, Math.max(0, ip.length - 1)));
+    for (let i = 0; i < list.length; i++) setWordText(this.base + i, list[i]);
+    if (ip.length) setWordText(this.base + list.length, ip[ip.length - 1]);
+    trimEmptyTail();
+    if (fin.length) {
+      this.base += fin.length;
+      const phrase = fin.join(' ').trim();
+      if (phrase) askBrain(phrase);
+    }
+  },
+
+  stop() {
+    this.want = false;
+    this.paused = false;
+    S.interim = '';
+    if (this.rec) { try { this.rec.stop(); } catch (_) {} this.rec = null; }
+  },
+
+  pause() { this.paused = true; if (this.rec) { try { this.rec.stop(); } catch (_) {} } },
+  resume() { this.paused = false; if (this.want && this.rec) { try { this.rec.start(); } catch (_) {} } }
+};
+
 /* ==================== ЧАСТИЦЫ (НЕЙРОСЕТЬ) ==================== */
 const P = [];
 const LINK = 62;          // ОПТИМИЗАЦИЯ FPS: 75 → 62 (линии только между близкими точками)
