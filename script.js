@@ -35,7 +35,9 @@ const elAi        = document.getElementById('ai');
 // ВЕРСИЯ СБОРКИ — поднимай при каждой правке, чтобы видеть обновление
 const VERSION = '4.9';
 let NOISE_SUPPRESS = false;   // переключатель шумодава (кнопка ШУМОДАВ)
-let STT_ENGINE = 'phone';     // 'phone' — распознавание телефона (Web Speech), 'vosk' — локальная модель
+let STT_ENGINE = 'phone';     // 'vosk' | 'phone' | 'cloud' — активный движок распознавания
+const STT_MODES = ['VOSK', 'ТЕЛЕФОН', 'ОБЛАКО'];   // режимы кнопки РАСП (переключение по кругу)
+let sttModeIndex = 0;                              // индекс активного режима
 if (elVer) elVer.textContent = 'v' + VERSION;
 const elBar    = document.getElementById('hud-bar');
 
