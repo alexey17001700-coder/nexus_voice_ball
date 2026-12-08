@@ -1362,6 +1362,8 @@ elStart.addEventListener('click', async () => {
     await Audio.start();
     if (STT_ENGINE === 'phone') {
       if (!PhoneSTT.start()) { elStart.disabled = false; return; }
+    } else if (STT_ENGINE === 'cloud') {
+      if (!CloudSTT.start()) { elStart.disabled = false; return; }
     } else {
       await STT.start();
     }
