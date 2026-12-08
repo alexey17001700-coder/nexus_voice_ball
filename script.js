@@ -33,7 +33,7 @@ const elBrain     = document.getElementById('hud-brain');
 const elAi        = document.getElementById('ai');
 
 // ВЕРСИЯ СБОРКИ — поднимай при каждой правке, чтобы видеть обновление
-const VERSION = '4.9';
+const VERSION = '5.0';
 let NOISE_SUPPRESS = false;   // переключатель шумодава (кнопка ШУМОДАВ)
 let STT_ENGINE = 'phone';     // 'vosk' | 'phone' | 'cloud' — активный движок распознавания
 const STT_MODES = ['VOSK', 'ТЕЛЕФОН', 'ОБЛАКО'];   // режимы кнопки РАСП (переключение по кругу)
