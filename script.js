@@ -1278,6 +1278,67 @@ function sttResume() {
   else STT.resume();
 }
 
+/* ==================== ОЗВУЧКА ШАРА (TTS) ====================
+   Голос идёт с нашего сервера (VIVO) → edge-tts. Бесплатно, без ключей.
+   Если сервер не ответил — читаем голосом телефона (speechSynthesis). */
+let voiceOn = localStorage.getItem('voiceOn') !== '0';
+const TTS_URL = 'https://shtab-boss.duckdns.org:8443/tts';
+let ttsAudio = null;
+
+function phoneSpeak(text) {
+  if (!('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ru-RU';
+    u.rate = 0.95;
+    u.pitch = 0.9;
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+async function speakText(text) {
+  if (!voiceOn) return;
+  const clean = String(text || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/[*#_`]/g, '')
+    .replace(/\[.*?\]/g, '')
+    .trim();
+  if (!clean) return;
+  if (ttsAudio) { try { ttsAudio.pause(); ttsAudio.currentTime = 0; } catch (e) {} }
+  if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  try {
+    const res = await fetch(TTS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tts: true, text: clean, voice: 'ru-RU-DmitryNeural', rate: '+0%', volume: '+0%', pitch: '+0Hz' })
+    });
+    const ct = res.headers.get('Content-Type') || '';
+    if (!res.ok || ct.indexOf('audio') < 0) throw new Error('HTTP ' + res.status);
+    const blob = await res.blob();
+    if (blob.size < 200) throw new Error('пустое аудио');
+    ttsAudio = new Audio(URL.createObjectURL(blob));
+    ttsAudio.preload = 'auto';
+    try { ttsAudio.setAttribute('playsinline', ''); } catch (e) {}
+    await ttsAudio.play();
+  } catch (e) {
+    console.log('[NEXUS] TTS сервер не ответил (' + (e && e.message) + ') → голос телефона');
+    phoneSpeak(clean);
+  }
+}
+
+function setVoiceUI(on) {
+  voiceOn = on;
+  localStorage.setItem('voiceOn', on ? '1' : '0');
+  const b = document.getElementById('btnVoice');
+  if (b) { b.textContent = on ? '🔊 ГОЛОС' : '🔇 ГОЛОС'; b.classList.toggle('on', on); }
+  if (!on) {
+    if (ttsAudio) { try { ttsAudio.pause(); } catch (e) {} }
+    if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  }
+}
+function toggleVoice() { setVoiceUI(!voiceOn); }
+
 async function askBrain(phrase) {
   if (brainBusy) return;
   if (!window.Brain) return;
