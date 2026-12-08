@@ -1393,16 +1393,56 @@ if (elNs) {
 }
 
 /* ==================== КНОПКА РАСП (движок распознавания) ==================== */
-const elRec = document.getElementById('rec');
-if (elRec) {
-  elRec.textContent = 'РАСП: ' + (STT_ENGINE === 'phone' ? 'ТЕЛЕФОН' : 'VOSK');
-  elRec.addEventListener('click', () => {
-    if (S.listening) { showErr('Сначала останови слух (кнопка ОСТАНОВИТЬ СЛУХ).'); return; }
-    STT_ENGINE = STT_ENGINE === 'phone' ? 'vosk' : 'phone';
-    elRec.textContent = 'РАСП: ' + (STT_ENGINE === 'phone' ? 'ТЕЛЕФОН' : 'VOSK');
-    log('Распознавание: ' + (STT_ENGINE === 'phone' ? 'телефон (Web Speech)' : 'Vosk (локально)'));
-  });
+const elRec = document.getElementById('btnSttMode');
+
+// применить режим к движку и кнопке (без запуска движка)
+function applySttMode() {
+  const mode = STT_MODES[sttModeIndex];
+  STT_ENGINE = mode === 'VOSK' ? 'vosk' : (mode === 'ТЕЛЕФОН' ? 'phone' : 'cloud');
+  if (elRec) elRec.textContent = 'РАСП: ' + mode;
 }
+
+// переключение движка по кругу: VOSK → ТЕЛЕФОН → ОБЛАКО → VOSK
+async function switchSttMode() {
+  const wasListening = S.listening;
+
+  // 1. остановить текущий активный движок
+  try {
+    if (STT_ENGINE === 'vosk') STT.stop();
+    else if (STT_ENGINE === 'phone') PhoneSTT.stop();
+    else if (STT_ENGINE === 'cloud') CloudSTT.stop();
+  } catch (_) {}
+
+  // 2. следующий режим по кругу
+  sttModeIndex = (sttModeIndex + 1) % STT_MODES.length;
+  applySttMode();
+
+  // 3. сохранить выбор
+  try { localStorage.setItem('sttMode', STT_MODES[sttModeIndex]); } catch (_) {}
+  log('Распознавание: ' + STT_MODES[sttModeIndex]);
+
+  // 4. если слух был активен — запустить выбранный движок заново
+  if (wasListening) {
+    try {
+      await Audio.start();
+      if (STT_ENGINE === 'phone') PhoneSTT.start();
+      else if (STT_ENGINE === 'cloud') CloudSTT.start();
+      else await STT.start();
+    } catch (err) {
+      showErr('Не удалось перезапустить движок.<br>' + (err && err.message ? err.message : ''));
+    }
+  }
+}
+
+// восстановить сохранённый режим при загрузке
+try {
+  const saved = localStorage.getItem('sttMode');
+  const idx = STT_MODES.indexOf(saved);
+  if (idx >= 0) sttModeIndex = idx;
+} catch (_) {}
+applySttMode();
+
+if (elRec) elRec.addEventListener('click', () => { switchSttMode(); });
 
 /* ==================== КНОПКА ИИ (API Штаба) ==================== */
 function setBrainUI(txt, isOn) {
