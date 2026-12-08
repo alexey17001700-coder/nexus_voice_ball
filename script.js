@@ -1310,8 +1310,7 @@ async function speakText(text) {
     try { ttsAudio.setAttribute('playsinline', ''); } catch (e) {}
     await ttsAudio.play();
   } catch (e) {
-    console.log('[NEXUS] TTS сервер не ответил (' + (e && e.message) + ') → голос телефона');
-    phoneSpeak(clean);
+    console.log('[NEXUS] TTS сервер не ответил (' + (e && e.message) + ') → молчим (телефонный голос отключён)');
   }
 }
 
