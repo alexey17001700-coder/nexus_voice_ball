@@ -424,7 +424,7 @@ window.NexusWindows = (function () {
       gridWins.forEach((w, i) => applyRect(w, rects[i]));
     }
     wins.forEach((w) => {
-      if (w.mode === 'center') applyRect(w, centerRect());
+      if (w.mode === 'center') applyRect(w, w.kind === 'video' ? videoRect() : centerRect());
       else if (w.mode === 'corner') applyRect(w, cornerRect(w.corner, w.stack));
     });
     resizeCanvas();
