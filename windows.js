@@ -41,6 +41,14 @@ window.NexusWindows = (function () {
     return { x: (w0 - w) / 2, y: (h0 - h) / 2, w: w, h: h };
   }
 
+  // Видео-окно: крупное, почти на весь экран (16:9)
+  function videoRect() {
+    const w0 = vw(), h0 = vh();
+    const w = Math.min(w0 * 0.92, 1100);
+    const h = Math.min(h0 * 0.86, w * 0.62);
+    return { x: (w0 - w) / 2, y: (h0 - h) / 2, w: w, h: h };
+  }
+
   function miniSize() {
     const w0 = vw(), h0 = vh();
     return { w: Math.min(w0 * 0.30, 250), h: Math.min(h0 * 0.26, 210) };
