@@ -205,10 +205,11 @@ window.NexusWindows = (function () {
 
   function imagesHTML(q, n) {
     n = Math.max(1, Math.min(parseInt(n, 10) || 3, 9));
+    const qq = encodeURIComponent(q || 'nature');
     let cells = '';
     for (let i = 0; i < n; i++) {
-      const src = 'https://loremflickr.com/400/300/' + encodeURIComponent(q) + '?lock=' + (i + 1);
-      cells += '<div class="holo-img"><img src="' + src + '" alt="" loading="lazy"></div>';
+      const src = 'https://loremflickr.com/600/400/' + qq + '?lock=' + (i + 1);
+      cells += '<div class="holo-img"><img src="' + src + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'https://placehold.co/600x400/000000/00e5ff?text=Нет+фото\'"></div>';
     }
     return '<div class="holo-grid">' + cells + '</div>';
   }
