@@ -270,7 +270,7 @@ window.NexusWindows = (function () {
     }
     if (a === 'spawn_images' || a === 'images') {
       const q = it.query || 'фото';
-      return { title: '🖼 ' + q, html: imagesHTML(q, it.count || 3), kind: 'images' };
+      return { title: '🖼 ' + q, html: imagesHTML(q), kind: 'images', wikiQuery: q };
     }
     if (a === 'spawn_weather' || a === 'weather') {
       const c = it.city || 'Москва';
