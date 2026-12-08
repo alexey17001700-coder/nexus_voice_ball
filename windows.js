@@ -232,13 +232,15 @@ window.NexusWindows = (function () {
   // Викисклад (Wikimedia Commons) — открытый API, не блокируется в РФ
   async function fetchWikiImage(query) {
     const url = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=' +
-      encodeURIComponent(query) + '&gsrnamespace=6&prop=imageinfo&iiprop=url&format=json&gsrlimit=1&origin=*';
+      encodeURIComponent(query) + '&gsrnamespace=6&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&gsrlimit=1&origin=*';
     const r = await fetch(url, { cache: 'no-store' });
     const d = await r.json();
     const pages = (d && d.query && d.query.pages) || {};
     const first = Object.keys(pages).map((k) => pages[k])[0];
     const info = first && first.imageinfo && first.imageinfo[0];
-    return (info && info.url) || null;
+    if (!info) return null;
+    // thumb — превью 800px (~100 КБ, грузится мгновенно), full — оригинал для скачивания
+    return { thumb: info.thumburl || info.url, full: info.url };
   }
 
   function imagesHTML(q) {
