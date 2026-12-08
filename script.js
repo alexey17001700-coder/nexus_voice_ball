@@ -1358,7 +1358,7 @@ async function askBrain(phrase) {
     const cmd = window.NexusWindows ? window.NexusWindows.parse(reply) : null;
     if (cmd) {
       const label = window.NexusWindows.run(cmd);
-      if (label) showAnswer(label, false);
+      if (label) { showAnswer(label, false); speakText(label); }   // 🔊 Дмитрий озвучивает действие окна
       S.flash = Math.min(1, S.flash + 0.35);
       try { sttResume(); } catch (_) {}
       brainBusy = false;
