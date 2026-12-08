@@ -412,7 +412,8 @@ window.NexusWindows = (function () {
 
     if (a === 'spawn_video') {
       const q = cmd.query || cmd.q || 'видео';
-      spawnSingle({ title: '🎬 ' + q, html: videoHTML(q), kind: 'video' });
+      const w = spawnSingle({ title: '🎬 ' + q, html: videoHTML(q), kind: 'video' });
+      loadVideo(w, q);
       return '🎬 Открываю видео: ' + q;
     }
     if (a === 'spawn_images') {
