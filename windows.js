@@ -211,31 +211,34 @@ window.NexusWindows = (function () {
 
   /* ==================== КОНТЕНТ ==================== */
 
-  // Rutube — открытый API поиска видео, работает в РФ без токена
+  // Наш сервер (VIVO) — прокси к Rutube API: браузер → наш сервер → Rutube.
+  // Так обходим CORS (серверу он не мешает), а плеер /play/embed/ встраивается.
+  const VIDEO_PROXY = 'https://shtab-boss.duckdns.org:8443/api/video/search?q=';
+
+  // Спрашиваем наш сервер — он вернёт готовую embed-ссылку плеера Rutube
   async function fetchRutubeVideo(query) {
-    const url = 'https://rutube.ru/api/search/video/?query=' + encodeURIComponent(query) + '&format=json';
+    const url = VIDEO_PROXY + encodeURIComponent(String(query || '').trim() || 'видео');
     const r = await fetch(url, { cache: 'no-store' });
     const d = await r.json();
-    const first = (d && d.results && d.results[0]) || null;
-    return (first && first.embed_url) || null;
-  }
-
-  // Страница поиска Rutube в iframe (без API) — работает в РФ
-  function videoSrc(q) {
-    return 'https://rutube.ru/search/?query=' + encodeURIComponent(String(q || '').trim() || 'видео');
+    return (d && d.ok && d.embed) ? d.embed : null;
   }
 
   function videoHTML(q) {
-    return '<div class="holo-video">' +
-      '<iframe class="holo-frame" src="' + videoSrc(q) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen frameborder="0"></iframe>' +
-      '</div>';
+    return '<div class="holo-video"><div class="holo-loading">🎬 ПОИСК ВИДЕО…</div></div>';
   }
 
-  // Для мультиокна: гарантируем, что iframe на месте
+  // Грузим видео: наш сервер → embed-плеер Rutube. Не вышло — понятная заглушка.
   async function loadVideo(win, query) {
     const box = win.el.querySelector('.holo-video');
-    if (!box || box.querySelector('iframe')) return;
-    box.innerHTML = '<iframe class="holo-frame" src="' + videoSrc(query) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen frameborder="0"></iframe>';
+    if (!box) return;
+    let embed = null;
+    try { embed = await fetchRutubeVideo(query); } catch (_e) { embed = null; }
+    if (embed) {
+      box.innerHTML = '<iframe class="holo-frame" src="' + embed +
+        '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen frameborder="0"></iframe>';
+    } else {
+      box.innerHTML = '<div class="holo-loading">📵 Видео не найдено<br><span style="font-size:12px;opacity:.6">Попробуй другой запрос</span></div>';
+    }
   }
 
   // Викисклад (Wikimedia Commons) — открытый API, не блокируется в РФ
