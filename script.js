@@ -1545,6 +1545,7 @@ if (elAi) {
 resize();
 initParticles();
 if (window.NexusWindows) window.NexusWindows.init();
+setVoiceUI(voiceOn);   // 🔊 кнопка голоса показывает сохранённое состояние
 requestAnimationFrame(frame);
 
 })();
