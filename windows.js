@@ -272,16 +272,15 @@ window.NexusWindows = (function () {
     const ph = 'https://placehold.co/600x400/000000/00e5ff?text=Фото+не+найдено';
     box.innerHTML =
       '<img class="hp-img" src="' + img.thumb + '" alt="' + esc(q) + '" ' +
-        'onerror="this.onerror=null;this.src=\'' + ph + '\'">' +
-      '<div class="hp-tools">' +
-        '<button class="hp-btn hp-open" title="Открыть полностью">⛶</button>' +
-        '<button class="hp-btn hp-dl" title="Скачать">⬇</button>' +
-      '</div>';
+        'onerror="this.onerror=null;this.src=\'' + ph + '\'">';
 
     const full = document.createElement('div');
     full.className = 'hp-full';
     full.innerHTML = '<img src="' + img.full + '" alt="' + esc(q) + '">' +
-      '<button class="hp-close" title="Закрыть">✕</button>';
+      '<div class="hp-ftools">' +
+        '<button class="hp-btn hp-dl" title="Скачать">⬇</button>' +
+        '<button class="hp-btn hp-close" title="Закрыть">✕</button>' +
+      '</div>';
     document.body.appendChild(full);
     const obs = new MutationObserver(() => {
       if (!win.el.isConnected) { full.remove(); obs.disconnect(); }
