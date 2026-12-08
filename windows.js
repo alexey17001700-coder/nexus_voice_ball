@@ -251,11 +251,45 @@ window.NexusWindows = (function () {
     const box = win.el.querySelector('.holo-photo');
     if (!box) return;
     const q = String(query || '').trim() || 'nature';
-    let src = null;
-    try { src = await fetchWikiImage(q); } catch (_) { src = null; }
-    if (!src) src = 'https://placehold.co/600x400/000000/00e5ff?text=Фото+не+найдено';
-    box.innerHTML = '<img src="' + src + '" alt="' + esc(q) + '" ' +
-      'onerror="this.onerror=null;this.src=\'https://placehold.co/600x400/000000/00e5ff?text=Фото+не+найдено\'">';
+    let img = null;
+    try { img = await fetchWikiImage(q); } catch (_) { img = null; }
+    if (!img) {
+      box.innerHTML = '<img class="hp-img" src="https://placehold.co/600x400/000000/00e5ff?text=Фото+не+найдено" alt="нет фото">';
+      return;
+    }
+    const ph = 'https://placehold.co/600x400/000000/00e5ff?text=Фото+не+найдено';
+    box.innerHTML =
+      '<img class="hp-img" src="' + img.thumb + '" alt="' + esc(q) + '" ' +
+        'onerror="this.onerror=null;this.src=\'' + ph + '\'">' +
+      '<div class="hp-tools">' +
+        '<button class="hp-btn hp-open" title="Открыть полностью">⛶</button>' +
+        '<button class="hp-btn hp-dl" title="Скачать">⬇</button>' +
+      '</div>' +
+      '<div class="hp-full"><img src="' + img.full + '" alt="' + esc(q) + '">' +
+        '<button class="hp-close" title="Закрыть">✕</button></div>';
+
+    const full = box.querySelector('.hp-full');
+    const open = () => full.classList.add('on');
+    const close = () => full.classList.remove('on');
+    box.querySelector('.hp-img').addEventListener('click', open);
+    box.querySelector('.hp-open').addEventListener('click', open);
+    box.querySelector('.hp-close').addEventListener('click', close);
+    full.addEventListener('click', (e) => { if (e.target === full) close(); });
+
+    box.querySelector('.hp-dl').addEventListener('click', async () => {
+      const name = (q.replace(/[^\wа-яА-ЯёЁ\- ]/g, '').trim() || 'photo') + '.jpg';
+      try {
+        const resp = await fetch(img.full, { mode: 'cors' });
+        const blob = await resp.blob();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      } catch (_) {
+        window.open(img.full, '_blank', 'noopener');
+      }
+    });
   }
 
   function weatherHTML(city) {
