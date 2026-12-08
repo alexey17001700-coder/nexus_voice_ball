@@ -1378,6 +1378,7 @@ async function askBrain(phrase) {
       return;
     }
     S.flash = Math.min(1, S.flash + 0.35);
+    speakText(reply);   // 🔊 озвучка ответа шара
   } catch (e) {
     showAnswer('Не смог ответить.', false);
   }
