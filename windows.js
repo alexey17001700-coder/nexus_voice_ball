@@ -202,9 +202,30 @@ window.NexusWindows = (function () {
 
   /* ==================== КОНТЕНТ ==================== */
 
+  // Rutube — открытый API поиска видео, работает в РФ без токена
+  async function fetchRutubeVideo(query) {
+    const url = 'https://rutube.ru/api/search/video/?query=' + encodeURIComponent(query) + '&format=json';
+    const r = await fetch(url, { cache: 'no-store' });
+    const d = await r.json();
+    const first = (d && d.results && d.results[0]) || null;
+    return (first && first.embed_url) || null;
+  }
+
   function videoHTML(q) {
-    const src = 'https://www.youtube.com/embed?listType=search&list=' + encodeURIComponent(q);
-    return '<iframe class="holo-frame" src="' + src + '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen frameborder="0"></iframe>';
+    return '<div class="holo-video"><div class="hw-load">🎬 ПОИСК ВИДЕО…</div></div>';
+  }
+
+  async function loadVideo(win, query) {
+    const box = win.el.querySelector('.holo-video');
+    if (!box) return;
+    const q = String(query || '').trim() || 'видео';
+    let src = null;
+    try { src = await fetchRutubeVideo(q); } catch (_) { src = null; }
+    if (!src) {
+      // запасной вариант — YouTube
+      src = 'https://www.youtube.com/embed?listType=search&list=' + encodeURIComponent(q);
+    }
+    box.innerHTML = '<iframe class="holo-frame" src="' + src + '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen frameborder="0"></iframe>';
   }
 
   // Викисклад (Wikimedia Commons) — открытый API, не блокируется в РФ
