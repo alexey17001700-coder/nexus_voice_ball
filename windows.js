@@ -161,6 +161,7 @@ window.NexusWindows = (function () {
       win.mode = 'grid';
       applyRect(win, rects[i]);
       if (b.city) loadWeather(win, b.city);
+      if (b.wikiQuery) loadWikiImage(win, b.wikiQuery);
     });
   }
 
