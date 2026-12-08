@@ -291,7 +291,7 @@ window.NexusWindows = (function () {
     const a = String((it && (it.action || it.type)) || '').toLowerCase();
     if (a === 'spawn_video' || a === 'video') {
       const q = it.query || 'видео';
-      return { title: '🎬 ' + q, html: videoHTML(q), kind: 'video' };
+      return { title: '🎬 ' + q, html: videoHTML(q), kind: 'video', videoQuery: q };
     }
     if (a === 'spawn_images' || a === 'images') {
       const q = it.query || 'фото';
