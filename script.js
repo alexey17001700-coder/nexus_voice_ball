@@ -1279,23 +1279,11 @@ function sttResume() {
 }
 
 /* ==================== ОЗВУЧКА ШАРА (TTS) ====================
-   Голос идёт с нашего сервера (VIVO) → edge-tts. Бесплатно, без ключей.
-   Если сервер не ответил — читаем голосом телефона (speechSynthesis). */
+   Голос идёт ТОЛЬКО с нашего сервера (VIVO) → edge-tts, голос Дмитрий.
+   Телефонный голос (speechSynthesis) УБРАН — если сервер молчит, шар молчит. */
 let voiceOn = localStorage.getItem('voiceOn') !== '0';
 const TTS_URL = 'https://shtab-boss.duckdns.org:8443/tts';
 let ttsAudio = null;
-
-function phoneSpeak(text) {
-  if (!('speechSynthesis' in window)) return;
-  try {
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ru-RU';
-    u.rate = 0.95;
-    u.pitch = 0.9;
-    window.speechSynthesis.speak(u);
-  } catch (e) {}
-}
 
 async function speakText(text) {
   if (!voiceOn) return;
