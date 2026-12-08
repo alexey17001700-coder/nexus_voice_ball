@@ -98,12 +98,15 @@ window.NexusWindows = (function () {
     const el = document.createElement('div');
     el.className = 'holo-win';
     el.dataset.id = id;
+    const noBar = opts.kind === 'images' || opts.noBar;
+    if (noBar) el.classList.add('no-bar');
     el.innerHTML =
+      (noBar ? '' :
       '<div class="holo-bar">' +
         '<span class="holo-dot"></span>' +
         '<span class="holo-title">' + esc(opts.title || 'ОКНО') + '</span>' +
         '<button class="holo-x" title="Закрыть">✕</button>' +
-      '</div>' +
+      '</div>') +
       '<div class="holo-body">' + (opts.html || '') + '</div>';
 
     // РОЖДЕНИЕ ИЗ ЦЕНТРА ШАРА
