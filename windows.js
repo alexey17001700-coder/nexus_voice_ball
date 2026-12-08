@@ -290,11 +290,10 @@ window.NexusWindows = (function () {
     const open = () => full.classList.add('on');
     const close = () => full.classList.remove('on');
     box.querySelector('.hp-img').addEventListener('click', open);
-    box.querySelector('.hp-open').addEventListener('click', open);
     full.querySelector('.hp-close').addEventListener('click', close);
     full.addEventListener('click', (e) => { if (e.target === full) close(); });
 
-    box.querySelector('.hp-dl').addEventListener('click', async () => {
+    full.querySelector('.hp-dl').addEventListener('click', async () => {
       const name = (q.replace(/[^\wа-яА-ЯёЁ\- ]/g, '').trim() || 'photo') + '.jpg';
       try {
         const resp = await fetch(img.full, { mode: 'cors' });
