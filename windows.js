@@ -264,9 +264,7 @@ window.NexusWindows = (function () {
       '<div class="hp-tools">' +
         '<button class="hp-btn hp-open" title="Открыть полностью">⛶</button>' +
         '<button class="hp-btn hp-dl" title="Скачать">⬇</button>' +
-      '</div>' +
-      '<div class="hp-full"><img src="' + img.full + '" alt="' + esc(q) + '">' +
-        '<button class="hp-close" title="Закрыть">✕</button></div>';
+      '</div>';
 
     const full = box.querySelector('.hp-full');
     const open = () => full.classList.add('on');
