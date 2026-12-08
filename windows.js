@@ -392,7 +392,8 @@ window.NexusWindows = (function () {
     }
     if (a === 'spawn_images') {
       const q = cmd.query || cmd.q || 'фото';
-      spawnSingle({ title: '🖼 ' + q, html: imagesHTML(q, cmd.count || 3), kind: 'images' });
+      const w = spawnSingle({ title: '🖼 ' + q, html: imagesHTML(q), kind: 'images' });
+      loadWikiImage(w, q);
       return '🖼 Показываю фото: ' + q;
     }
     if (a === 'spawn_weather') {
