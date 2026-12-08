@@ -118,7 +118,7 @@ window.NexusWindows = (function () {
       '<div class="holo-body">' + (opts.html || '') + '</div>';
 
     // РОЖДЕНИЕ ИЗ ЦЕНТРА ШАРА
-    const c = centerRect();
+    const c = (opts.kind === 'video') ? videoRect() : centerRect();
     el.style.left = c.x + 'px';
     el.style.top = c.y + 'px';
     el.style.width = c.w + 'px';
