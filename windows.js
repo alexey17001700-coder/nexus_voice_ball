@@ -106,7 +106,7 @@ window.NexusWindows = (function () {
     const el = document.createElement('div');
     el.className = 'holo-win';
     el.dataset.id = id;
-    const noBar = opts.kind === 'images' || opts.noBar;
+    const noBar = opts.kind === 'images' || opts.kind === 'video' || opts.noBar;
     if (noBar) el.classList.add('no-bar');
     el.innerHTML =
       (noBar ? '' :
